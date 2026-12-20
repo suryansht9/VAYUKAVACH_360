@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { LocationProvider } from "@/context/LocationContext";
 
 export const metadata: Metadata = {
-  title: "VayuKavach-360 — Physics-Informed Cyclone Vulnerability & Pre-Landfall Platform",
-  description: "Anticipatory Cyclone Intelligence & Infrastructure Protection Twin for Coastal Resilience.",
+  title: "VayuKavach 360 — Global Weather Intelligence & Disaster Safety Platform",
+  description:
+    "Explore live weather updates, monitor active natural disasters, track severe storms, and access safety and evacuation information for locations worldwide.",
 };
 
 export default function RootLayout({
@@ -23,10 +25,12 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#0B0F19] text-gray-100 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-black font-sans">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+      <body className="bg-[#080A10] text-gray-100 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-black font-sans">
+        <LocationProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </LocationProvider>
       </body>
     </html>
   );

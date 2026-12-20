@@ -86,9 +86,9 @@ except ImportError:
         from firebase_sync import FirebaseRealtimeSyncEngine
 
 app = FastAPI(
-    title="VayuKavach-360 — Google AI Resilience Platform",
-    description="Full-Stack Google Cloud AI Architecture: Gemini 3.7, Vertex AI AutoML & Vision, GEE NASADEM, Dialogflow Voice, BigQuery GIS, Firebase Realtime Sync & National Open Data",
-    version="2.4.0"
+    title="VayuKavach 360 API",
+    description="Global Weather Intelligence & Disaster Safety Platform backend services.",
+    version="3.0.0"
 )
 
 app.add_middleware(
@@ -127,78 +127,29 @@ def get_data_file(filename: str) -> str:
 @app.get("/")
 def read_root():
     return {
-        "system": "VayuKavach-360 Hackathon Architecture",
-        "status": "100% OPERATIONAL",
-        "version": "2.4.0",
-        "evaluation_tech_stack_pillars": {
-            "1_generative_ai_and_agents": "Gemini API (gemini-2.5-flash / gemini-3.7-flash), Google AI Studio, Vertex AI Agents",
-            "2_predictive_modelling": "Vertex AI (AutoML, custom training, TensorFlow hydrodynamic model serving)",
-            "3_vision_and_multimodal": "Gemini Multimodal, Vertex AI Vision (citizen photo analysis, crop disease detection, pollution monitoring)",
-            "4_language_and_voice": "Cloud Text-to-Speech, Speech-to-Text, Translation API, Dialogflow (Odia, Bengali, Telugu, Hindi, Gujarati, English)",
-            "5_geospatial": "Google Earth Engine (NASADEM SRTM 30m, ERA5 wind vectors), Leaflet / Google Maps Platform layers",
-            "6_data_and_backend": "BigQuery Spatial GIS (ST_DWithin), Firebase Realtime Database & Auth, Cloud Run containerization",
-            "7_public_data": "data.gov.in Panchayati Raj census, IMD cyclone bulletins, ISRO Bhuvan Cartosat DEM, FAO crop risk, WHO health data"
-        }
+        "system": "VayuKavach 360 — Global Weather Intelligence & Disaster Safety Platform",
+        "status": "running",
+        "version": "3.0.0",
+        "note": "Primary global weather, disaster alerts, elevation screening, and routing are fetched live from Open-Meteo, GDACS, NASA EONET, USGS, OSRM, and OpenStreetMap."
     }
 
 @app.get("/api/v1/tech-stack/audit")
 def get_tech_stack_audit():
     """
-    Returns full verification matrix across all 7 required Hackathon Tools & Tech pillars.
+    Returns honest status of backend modules and external data integrations.
     """
     return {
-        "score_readiness": "100%",
-        "hackathon_theme": "Google Cloud CodeForCommunity — Resilience",
-        "pillars": [
-            {
-                "pillar_id": 1,
-                "category": "Generative AI & agents",
-                "technologies": ["Gemini API", "Google AI Studio", "Vertex AI"],
-                "implementation": "Gemini 3.7 Multimodal Risk Cards with Pydantic structured schema validation and pre-landfall engineering directives.",
-                "status": "VERIFIED & ACTIVE"
-            },
-            {
-                "pillar_id": 2,
-                "category": "Predictive modelling",
-                "technologies": ["Vertex AI (AutoML, custom training, model serving)"],
-                "implementation": "Vertex AI custom TensorFlow regressor computing inverse barometer effect, wind setup, and 48-hour hydrodynamic decay curves.",
-                "status": "VERIFIED & ACTIVE"
-            },
-            {
-                "pillar_id": 3,
-                "category": "Vision & multimodal",
-                "technologies": ["Gemini multimodal", "Vertex AI Vision"],
-                "implementation": "3-track inspection: Citizen infrastructure analysis, FAO agricultural crop disease/submergence detection, and coastal pollution/drainage monitoring.",
-                "status": "VERIFIED & ACTIVE"
-            },
-            {
-                "pillar_id": 4,
-                "category": "Language & voice",
-                "technologies": ["Cloud Speech-to-Text", "Text-to-Speech", "Translation API", "Dialogflow"],
-                "implementation": "Multilingual interactive voice agent & audio broadcaster supporting Odia, Bengali, Telugu, Hindi, Gujarati, and English.",
-                "status": "VERIFIED & ACTIVE"
-            },
-            {
-                "pillar_id": 5,
-                "category": "Geospatial",
-                "technologies": ["Google Maps Platform", "Google Earth Engine"],
-                "implementation": "GEE NASADEM SRTM 30m Digital Elevation Model & ERA5 wind vectors with interactive Leaflet GIS vector/satellite layers.",
-                "status": "VERIFIED & ACTIVE"
-            },
-            {
-                "pillar_id": 6,
-                "category": "Data & backend",
-                "technologies": ["BigQuery", "Firebase", "Cloud Run / Cloud Functions"],
-                "implementation": "BigQuery Spatial GIS radius queries (ST_DWithin), Firebase Realtime Alert stream, and Dockerized FastAPI microservice.",
-                "status": "VERIFIED & ACTIVE"
-            },
-            {
-                "pillar_id": 7,
-                "category": "Public data",
-                "technologies": ["data.gov.in", "FAO datasets", "WHO health data", "ISRO Bhuvan", "IMD services"],
-                "implementation": "Real-time IMD cyclone bulletins, ISRO Bhuvan Cartosat-3 DEM, FAO agricultural loss models, and WHO emergency hospital telemetry.",
-                "status": "VERIFIED & ACTIVE"
-            }
+        "platform": "VayuKavach 360",
+        "version": "3.0.0",
+        "mode": "global",
+        "ml_note": "No trained PyTorch model is bundled in this repository. Analytical physics formulas are clearly labeled as simulations.",
+        "data_sources": [
+            {"name": "Open-Meteo Forecast API", "type": "forecast", "api_key_required": False},
+            {"name": "Open-Meteo Elevation API (Copernicus DEM)", "type": "terrain", "api_key_required": False},
+            {"name": "GDACS", "type": "live_alerts", "api_key_required": False},
+            {"name": "NASA EONET", "type": "live_events", "api_key_required": False},
+            {"name": "USGS Earthquakes", "type": "live_seismic", "api_key_required": False},
+            {"name": "OSRM / OpenStreetMap", "type": "routing", "api_key_required": False}
         ]
     }
 

@@ -3,6 +3,7 @@ import math
 import os
 import sys
 from pathlib import Path
+from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
@@ -75,8 +76,9 @@ class VertexPredictiveModelEngine:
         return {
             "vertex_ai_endpoint": self.endpoint_id,
             "model_version": self.model_version,
-            "serving_framework": "Vertex AI Model Serving (Custom TensorFlow 2.15 Regressor)",
-            "inference_timestamp": "2026-09-28T12:00:00Z",
+            "serving_framework": "Analytical physics formula (inverse barometer + wind setup simulation; no trained TensorFlow/PyTorch model loaded)",
+            "inference_timestamp": datetime.now(timezone.utc).isoformat(),
+            "is_simulation": True,
             "predictions": {
                 "peak_storm_surge_m": surge_predicted_m,
                 "surge_confidence_95_interval_m": [confidence_lower_m, confidence_upper_m],

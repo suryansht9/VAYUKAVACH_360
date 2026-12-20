@@ -1,336 +1,358 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import HeroBackgroundSlideshow from "@/components/HeroBackgroundSlideshow";
-import { 
-  Shield, 
-  ArrowRight, 
-  Layers, 
-  Compass, 
+import { useRouter } from "next/navigation";
+import {
+  Shield,
+  ArrowRight,
+  Layers,
+  Compass,
   Navigation,
   Database,
-  Camera,
-  Activity,
-  CheckCircle2,
-  Cpu,
-  Clock,
-  ExternalLink
+  AlertTriangle,
+  Wind,
+  Droplets,
+  Thermometer,
+  ExternalLink,
+  RefreshCw,
 } from "lucide-react";
+import { GlobalLocationSearch } from "@/components/GlobalLocationSearch";
+import { useLocation } from "@/context/LocationContext";
+import {
+  DisasterEvent,
+  GlobalLocation,
+  WeatherForecastReport,
+} from "@/lib/globalTypes";
+import { fetchGlobalDisasters, fetchGlobalWeather } from "@/lib/globalDataService";
+import { POPULAR_GLOBAL_LOCATIONS } from "@/lib/locationService";
 
-// Dynamically import 3D Earth Globe with SSR disabled for clean WebGL rendering
-const Globe3D = dynamic(() => import("@/components/Globe3D").then((mod) => mod.Globe3D), {
+const Globe3D = dynamic(() => import("@/components/Globe3D").then((m) => m.Globe3D), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[520px] md:h-[620px] rounded-2xl bg-[#0A0E18]/80 border border-white/10 flex flex-col items-center justify-center space-y-3">
+    <div className="w-full h-[460px] rounded-2xl bg-[#0A0E18] border border-white/10 flex flex-col items-center justify-center space-y-3">
       <div className="w-8 h-8 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
-      <span className="text-xs font-mono text-zinc-400 font-medium tracking-wider">INITIALIZING 3D EARTH TWIN...</span>
+      <span className="text-xs text-zinc-400">Loading 3D Earth view...</span>
     </div>
   ),
 });
 
+const SNAPSHOT_CITIES = [
+  POPULAR_GLOBAL_LOCATIONS.find((c) => c.name === "Tokyo")!,
+  POPULAR_GLOBAL_LOCATIONS.find((c) => c.name === "London")!,
+  POPULAR_GLOBAL_LOCATIONS.find((c) => c.name === "New York")!,
+  POPULAR_GLOBAL_LOCATIONS.find((c) => c.name === "Mumbai")!,
+  POPULAR_GLOBAL_LOCATIONS.find((c) => c.name === "Sydney")!,
+  POPULAR_GLOBAL_LOCATIONS.find((c) => c.name === "Singapore")!,
+].filter(Boolean);
+
+const SEVERITY_STYLE: Record<string, string> = {
+  RED: "bg-red-500/15 text-red-300 border-red-500/30",
+  ORANGE: "bg-orange-500/15 text-orange-300 border-orange-500/30",
+  YELLOW: "bg-yellow-500/15 text-yellow-300 border-yellow-500/30",
+  BLUE: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+  GREEN: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+};
+
 export default function LandingPage() {
+  const router = useRouter();
+  const { location, setLocation } = useLocation();
+  const [events, setEvents] = useState<DisasterEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [snapshots, setSnapshots] = useState<WeatherForecastReport[]>([]);
+  const [snapshotsLoading, setSnapshotsLoading] = useState(true);
+
+  const loadDisasters = async () => {
+    setEventsLoading(true);
+    try {
+      const res = await fetchGlobalDisasters();
+      setEvents(res.events);
+    } finally {
+      setEventsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDisasters();
+    (async () => {
+      setSnapshotsLoading(true);
+      const settled = await Promise.allSettled(
+        SNAPSHOT_CITIES.map((city) => fetchGlobalWeather(city))
+      );
+      const ok = settled
+        .filter((r): r is PromiseFulfilledResult<WeatherForecastReport> => r.status === "fulfilled")
+        .map((r) => r.value);
+      setSnapshots(ok);
+      setSnapshotsLoading(false);
+    })();
+  }, []);
+
+  const handleSelectLocation = (loc: GlobalLocation) => {
+    setLocation(loc);
+    router.push("/weather-report");
+  };
+
   return (
-    <div className="relative min-h-screen bg-[#080A10] overflow-x-hidden text-zinc-100 selection:bg-cyan-500/20 selection:text-cyan-300">
-      
-      {/* Full-Width Hero Section with Cyclone & Flood Slideshow Background */}
-      <section className="relative w-full min-h-[92vh] overflow-hidden border-b border-white/[0.08]">
-        
-        {/* Full Edge-to-Edge Real Cyclone & Flood Minimalist Slideshow */}
-        <HeroBackgroundSlideshow />
-
-        {/* Hero Content Container (elevated above slideshow background) */}
-        <div className="relative z-10 pt-16 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
-          
-          {/* Top Status Badge */}
-          <div className="flex justify-center">
-            <div className="inline-flex items-center space-x-2.5 px-3.5 py-1.5 rounded-full bg-[#0A0E18]/85 border border-white/10 text-zinc-300 text-xs font-mono backdrop-blur-xl shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-              <span className="tracking-wider text-[11px] font-medium uppercase text-zinc-200">
-                NATIONAL PRE-LANDFALL CYCLONE RESILIENCE TWIN
-              </span>
+    <div className="min-h-screen bg-[#080A10] text-zinc-100">
+      {/* Hero */}
+      <section className="relative border-b border-white/[0.08] bg-gradient-to-b from-[#0C1322] via-[#080A10] to-[#080A10]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 space-y-10">
+          <div className="text-center max-w-3xl mx-auto space-y-5">
+            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-cyan-300">
+              <span className="w-2 h-2 rounded-full bg-cyan-400" />
+              <span>Global Weather Intelligence &amp; Disaster Safety Platform</span>
             </div>
-          </div>
 
-          {/* Hero Title & Subtitle */}
-          <div className="text-center max-w-4xl mx-auto space-y-5">
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.15]">
-              Anticipatory Cyclone Intelligence & <br />
-              <span className="text-cyan-400 font-semibold">
-                Infrastructure Resilience Twin
-              </span>
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.12]">
+              Know the Weather. <br className="hidden sm:block" />
+              <span className="text-cyan-400">Understand the Risk.</span> Stay Safe.
             </h1>
 
-            <p className="text-sm sm:text-base text-zinc-300 max-w-2xl mx-auto leading-relaxed font-normal">
-              Transitioning coastal disaster management from reactive post-landfall relief to <strong className="text-white font-semibold">48-hour pre-landfall predictive intervention</strong>, physics-informed asset hardening, and automated parametric emergency liquidity release.
+            <p className="text-sm sm:text-base text-zinc-300 max-w-2xl mx-auto leading-relaxed">
+              Explore live weather updates, monitor active natural disasters, track severe weather, and find useful safety information for locations around the world.
             </p>
-
-            {/* Primary Action Buttons */}
-            <div className="pt-3 flex flex-wrap items-center justify-center gap-3.5">
-              <Link
-                href="/command-center"
-                prefetch={true}
-                className="px-6 py-3.5 rounded-xl bg-cyan-400 text-slate-950 font-semibold text-xs tracking-wide hover:bg-cyan-300 transition-all shadow-md flex items-center space-x-2 group"
-              >
-                <Shield className="w-4 h-4 text-slate-950" />
-                <span>Launch Command Center</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-
-              <Link
-                href="/weather-report"
-                prefetch={true}
-                className="px-6 py-3.5 rounded-xl bg-[#0E1320]/80 backdrop-blur-xl text-zinc-200 font-medium text-xs tracking-wide border border-white/10 hover:border-white/20 hover:text-white transition-all flex items-center space-x-2 shadow-md"
-              >
-                <Compass className="w-4 h-4 text-cyan-400" />
-                <span>Search Location Weather & 48h Risk</span>
-              </Link>
-            </div>
           </div>
 
-          {/* 3D Rotating Earth Globe */}
-          <div className="relative max-w-5xl mx-auto">
-            <Globe3D />
+          {/* Global Location Search */}
+          <div className="max-w-3xl mx-auto">
+            <GlobalLocationSearch
+              currentLocation={location}
+              onSelect={handleSelectLocation}
+              placeholder="Search any city or location worldwide..."
+            />
           </div>
 
-          {/* Key Numerical Metrics Bar */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 max-w-5xl mx-auto">
-            <div className="bg-[#0A0E18]/80 backdrop-blur-xl p-4 sm:p-5 rounded-2xl border border-white/[0.08] text-center space-y-1">
-              <span className="text-2xl sm:text-3xl font-bold text-cyan-400 font-mono block">48h</span>
-              <span className="text-xs text-zinc-400 block font-normal">Predictive Lead Time</span>
-            </div>
-
-            <div className="bg-[#0A0E18]/80 backdrop-blur-xl p-4 sm:p-5 rounded-2xl border border-white/[0.08] text-center space-y-1">
-              <span className="text-2xl sm:text-3xl font-bold text-amber-400 font-mono block">30m</span>
-              <span className="text-xs text-zinc-400 block font-normal">NASADEM SRTM Elevation</span>
-            </div>
-
-            <div className="bg-[#0A0E18]/80 backdrop-blur-xl p-4 sm:p-5 rounded-2xl border border-white/[0.08] text-center space-y-1">
-              <span className="text-2xl sm:text-3xl font-bold text-emerald-400 font-mono block">₹25L</span>
-              <span className="text-xs text-zinc-400 block font-normal">Parametric Grant / Panchayat</span>
-            </div>
-
-            <div className="bg-[#0A0E18]/80 backdrop-blur-xl p-4 sm:p-5 rounded-2xl border border-white/[0.08] text-center space-y-1">
-              <span className="text-2xl sm:text-3xl font-bold text-zinc-200 font-mono block">5+</span>
-              <span className="text-xs text-zinc-400 block font-normal">Regional Dialect Broadcasters</span>
-            </div>
+          {/* Live 3D Global Disaster Globe */}
+          <div className="max-w-6xl mx-auto">
+            <Globe3D
+              events={events}
+              loading={eventsLoading}
+              onRefresh={loadDisasters}
+              focusLat={location?.latitude}
+              focusLon={location?.longitude}
+            />
           </div>
-
         </div>
-
       </section>
 
-      {/* Core Operational Modules Section */}
-      <section className="relative py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
-        <div className="space-y-2 max-w-2xl">
-          <div className="flex items-center space-x-2 text-xs font-mono text-cyan-400 tracking-wider uppercase">
-            <Activity className="w-3.5 h-3.5" />
-            <span>OPERATIONAL ARCHITECTURE</span>
+      {/* Global Weather Snapshot */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold text-white">Live Weather Around the World</h2>
+            <p className="text-xs sm:text-sm text-zinc-400">
+              Real-time conditions and forecast risk from Open-Meteo. Click any city for the full 48-hour forecast.
+            </p>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Integrated Pre-Landfall Modules
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-            Multi-modal intelligence combining hydrodynamic physical modeling, high-resolution elevation data, and real-time civil administration tooling.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          
-          {/* Module 1: Live Weather & 48h Predictor */}
           <Link
             href="/weather-report"
-            prefetch={true}
-            className="bg-[#0B0F1A] p-6 rounded-2xl border border-white/[0.08] space-y-4 hover:border-cyan-400/30 transition-all group flex flex-col justify-between"
+            className="text-xs font-medium text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
           >
-            <div className="space-y-3.5">
-              <div className="w-10 h-10 rounded-xl bg-white/5 text-cyan-400 flex items-center justify-center border border-white/10">
-                <Compass className="w-5 h-5" />
-              </div>
-              <h3 className="font-semibold text-base text-white group-hover:text-cyan-400 transition-colors">
-                Live Location Weather & 48h Predictor
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Real-time ECMWF ERA5 telemetry and distance-to-coast calculation providing authentic weather data and 48-hour surge assessments for any location across India.
-              </p>
-            </div>
-            <div className="flex items-center text-xs font-medium text-cyan-400 pt-2 border-t border-white/5">
-              <span>Inspect Telemetry</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-
-          {/* Module 2: GEE Hydrodynamic Flood Twin */}
-          <Link
-            href="/gee-twin"
-            prefetch={true}
-            className="bg-[#0B0F1A] p-6 rounded-2xl border border-white/[0.08] space-y-4 hover:border-blue-400/30 transition-all group flex flex-col justify-between"
-          >
-            <div className="space-y-3.5">
-              <div className="w-10 h-10 rounded-xl bg-white/5 text-blue-400 flex items-center justify-center border border-white/10">
-                <Layers className="w-5 h-5" />
-              </div>
-              <h3 className="font-semibold text-base text-white group-hover:text-blue-300 transition-colors">
-                Google Earth Engine Inundation Twin
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Queries NASADEM SRTM 30m Digital Elevation and tidal vectors to simulate coastal water ingress boundaries and cell vulnerability 48 hours prior to landfall.
-              </p>
-            </div>
-            <div className="flex items-center text-xs font-medium text-blue-400 pt-2 border-t border-white/5">
-              <span>View GEE Simulation</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-
-          {/* Module 3: Surge-Aware Evacuation Router */}
-          <Link
-            href="/evacuation"
-            prefetch={true}
-            className="bg-[#0B0F1A] p-6 rounded-2xl border border-white/[0.08] space-y-4 hover:border-emerald-400/30 transition-all group flex flex-col justify-between"
-          >
-            <div className="space-y-3.5">
-              <div className="w-10 h-10 rounded-xl bg-white/5 text-emerald-400 flex items-center justify-center border border-white/10">
-                <Navigation className="w-5 h-5" />
-              </div>
-              <h3 className="font-semibold text-base text-white group-hover:text-emerald-300 transition-colors">
-                Surge-Aware Safe Evacuation Router
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Elevation-aware routing that actively identifies submerged road bridges and reroutes evacuation convoys through elevated high-ground corridors.
-              </p>
-            </div>
-            <div className="flex items-center text-xs font-medium text-emerald-400 pt-2 border-t border-white/5">
-              <span>Inspect Safe Corridors</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-
-        </div>
-      </section>
-
-      {/* Pre-Landfall Timeline Protocol (T-48h to T-0h) */}
-      <section className="relative py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-white/[0.08] space-y-10">
-        <div className="space-y-2 max-w-2xl">
-          <div className="flex items-center space-x-2 text-xs font-mono text-zinc-400 tracking-wider uppercase">
-            <Clock className="w-3.5 h-3.5 text-cyan-400" />
-            <span>OPERATIONAL TIMELINE PROTOCOL</span>
-          </div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">
-            The 48-Hour Pre-Landfall Window
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-            How automated telemetry transforms civil response during the critical window before cyclone arrival.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          
-          <div className="bg-[#0B0F1A] p-5 rounded-2xl border border-white/[0.08] space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-400/20">
-                T-48 HOURS
-              </span>
-              <span className="text-[10px] text-zinc-500 font-mono">PHASE 1</span>
-            </div>
-            <h4 className="font-semibold text-sm text-white">Hydrodynamic GEE Modeling</h4>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Google Earth Engine NASADEM computes sea surge boundaries and pinpoints inundated bridges.
-            </p>
-          </div>
-
-          <div className="bg-[#0B0F1A] p-5 rounded-2xl border border-white/[0.08] space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-400/20">
-                T-36 HOURS
-              </span>
-              <span className="text-[10px] text-zinc-500 font-mono">PHASE 2</span>
-            </div>
-            <h4 className="font-semibold text-sm text-white">Parametric Liquidity Release</h4>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Automated ₹25 Lakhs per high-risk Panchayat grants authorized via PFMS-linked smart ledger.
-            </p>
-          </div>
-
-          <div className="bg-[#0B0F1A] p-5 rounded-2xl border border-white/[0.08] space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-400/20">
-                T-24 HOURS
-              </span>
-              <span className="text-[10px] text-zinc-500 font-mono">PHASE 3</span>
-            </div>
-            <h4 className="font-semibold text-sm text-white">Elevation Evacuation & Hardening</h4>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Convoys routed via flood-safe elevated roads; hospital fuel and power substations hardened.
-            </p>
-          </div>
-
-          <div className="bg-[#0B0F1A] p-5 rounded-2xl border border-white/[0.08] space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold text-red-400 bg-red-500/10 px-2 py-0.5 rounded border border-red-400/20">
-                T-0 HOURS
-              </span>
-              <span className="text-[10px] text-zinc-500 font-mono">PHASE 4</span>
-            </div>
-            <h4 className="font-semibold text-sm text-white">Landfall & Citizen Audio Feeds</h4>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Multilingual regional dialect audio broadcasts and emergency shelter dispatch operational.
-            </p>
-          </div>
-
-        </div>
-      </section>
-
-      {/* Public Data & Open Architecture Grid */}
-      <section className="relative py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-white/[0.08] space-y-8">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center space-x-2 text-xs font-mono text-zinc-400 tracking-wider uppercase">
-              <Database className="w-3.5 h-3.5 text-cyan-400" />
-              <span>DATA GOVERNANCE & OPEN ECOSYSTEM</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-              National Ingestion & Telemetry Standards
-            </h2>
-          </div>
-
-          <Link
-            href="/public-data"
-            prefetch={true}
-            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-300 hover:text-white border border-white/10 transition-all flex items-center space-x-1.5"
-          >
-            <span>View Open Data Portal</span>
+            <span>Open Weather &amp; Forecast</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#0A0E18] p-4 rounded-xl border border-white/[0.06] space-y-2">
-            <span className="text-[11px] font-mono text-cyan-400 block font-medium">IMD MOSDAC RADAR</span>
-            <span className="text-xs font-semibold text-white block">Doppler Mesocyclone Ingest</span>
-            <p className="text-[11px] text-zinc-400">10-minute Bay of Bengal radar sweep telemetry.</p>
+        {snapshotsLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-32 rounded-2xl bg-[#0D1322] border border-white/[0.08] animate-pulse" />
+            ))}
           </div>
-
-          <div className="bg-[#0A0E18] p-4 rounded-xl border border-white/[0.06] space-y-2">
-            <span className="text-[11px] font-mono text-blue-400 block font-medium">ISRO BHUVAN 2.5M</span>
-            <span className="text-xs font-semibold text-white block">Cartosat Coastal Elevation</span>
-            <p className="text-[11px] text-zinc-400">High-precision tidal barrier and embankment maps.</p>
+        ) : snapshots.length === 0 ? (
+          <div className="p-6 rounded-2xl bg-[#0D1322] border border-white/[0.08] text-sm text-zinc-400">
+            Weather data is temporarily unavailable. Please search for a city above or try again shortly.
           </div>
-
-          <div className="bg-[#0A0E18] p-4 rounded-xl border border-white/[0.06] space-y-2">
-            <span className="text-[11px] font-mono text-emerald-400 block font-medium">DATA.GOV.IN OGD</span>
-            <span className="text-xs font-semibold text-white block">Panchayat & Shelter Census</span>
-            <p className="text-[11px] text-zinc-400">75+ designated cyclone shelters and direct beneficiary stats.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {snapshots.map((snap) => (
+              <button
+                key={snap.location.id}
+                onClick={() => handleSelectLocation(snap.location)}
+                className="text-left p-5 rounded-2xl bg-[#0D1322] border border-white/[0.08] hover:border-cyan-400/40 transition space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-base font-semibold text-white">{snap.location.name}</div>
+                    <div className="text-xs text-zinc-400">{snap.location.country}</div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                      SEVERITY_STYLE[snap.riskSummary.level] || SEVERITY_STYLE.BLUE
+                    }`}
+                  >
+                    {snap.riskSummary.label}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Thermometer className="w-4 h-4 text-cyan-400" />
+                    <span className="text-2xl font-bold text-white">{snap.current.temperatureC}°C</span>
+                  </div>
+                  <span className="text-xs text-zinc-300">{snap.current.condition}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-zinc-400 pt-2 border-t border-white/5">
+                  <span className="flex items-center gap-1">
+                    <Wind className="w-3.5 h-3.5" /> {snap.current.windSpeedKmh} km/h
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Droplets className="w-3.5 h-3.5" /> {snap.current.precipitationMm} mm
+                  </span>
+                  <span>Humidity {snap.current.humidityPct}%</span>
+                </div>
+              </button>
+            ))}
           </div>
-
-          <div className="bg-[#0A0E18] p-4 rounded-xl border border-white/[0.06] space-y-2">
-            <span className="text-[11px] font-mono text-amber-400 block font-medium">ECMWF ERA5 REANALYSIS</span>
-            <span className="text-xs font-semibold text-white block">Global Reanalysis Telemetry</span>
-            <p className="text-[11px] text-zinc-400">Barometric pressure and multi-level tropospheric wind.</p>
-          </div>
-        </div>
+        )}
       </section>
 
+      {/* Active Global Disasters */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-white/[0.08] space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold text-white">Active Global Disasters</h2>
+            <p className="text-xs sm:text-sm text-zinc-400">
+              Verified active events from GDACS, NASA EONET, and USGS Earthquakes. No simulated alerts.
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={loadDisasters}
+              disabled={eventsLoading}
+              className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-zinc-300 hover:text-white flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${eventsLoading ? "animate-spin" : ""}`} />
+              <span>Refresh</span>
+            </button>
+            <Link
+              href="/command-center"
+              className="text-xs font-medium text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
+            >
+              <span>View Command Center</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {eventsLoading ? (
+          <div className="text-sm text-zinc-400 py-8">Loading active events from global feeds...</div>
+        ) : events.length === 0 ? (
+          <div className="p-6 rounded-2xl bg-[#0D1322] border border-white/[0.08] text-sm text-zinc-300 flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-zinc-500 flex-shrink-0" />
+            <span>No active disaster events were returned by the connected feeds right now.</span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {events.slice(0, 6).map((ev) => (
+              <div
+                key={ev.id}
+                className="p-5 rounded-2xl bg-[#0D1322] border border-white/[0.08] flex flex-col justify-between space-y-3"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                        SEVERITY_STYLE[ev.severity] || SEVERITY_STYLE.BLUE
+                      }`}
+                    >
+                      {ev.severityLabel}
+                    </span>
+                    <span className="text-[11px] text-zinc-500">{ev.source}</span>
+                  </div>
+                  <h3 className="text-sm font-semibold text-white leading-snug">{ev.name}</h3>
+                  <p className="text-xs text-zinc-400 line-clamp-2">{ev.details}</p>
+                </div>
+                <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-zinc-400">
+                  <span className="truncate">{ev.location}</span>
+                  {ev.sourceUrl && (
+                    <a
+                      href={ev.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 flex-shrink-0 ml-2"
+                    >
+                      <span>Details</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Platform Tools */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-white/[0.08] space-y-6">
+        <h2 className="text-xl sm:text-2xl font-bold text-white">Explore Safety Tools</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              href: "/command-center",
+              title: "Command Center",
+              desc: "See global active disasters, local weather, alerts, and emergency numbers in one view.",
+              icon: Shield,
+            },
+            {
+              href: "/weather-report",
+              title: "Weather & Forecast",
+              desc: "Current conditions, 48-hour hourly forecast, 7-day outlook, and rainfall alerts worldwide.",
+              icon: Compass,
+            },
+            {
+              href: "/gee-twin",
+              title: "Flood & Terrain Analysis",
+              desc: "Explore elevation and simulate water-level exposure for any location worldwide.",
+              icon: Layers,
+            },
+            {
+              href: "/evacuation",
+              title: "Evacuation Router",
+              desc: "Find nearby hospitals and shelters and view road routes with official safety notices.",
+              icon: Navigation,
+            },
+          ].map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="p-5 rounded-2xl bg-[#0D1322] border border-white/[0.08] hover:border-cyan-400/40 transition flex flex-col justify-between space-y-4 group"
+              >
+                <div className="space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-cyan-400">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-semibold text-white group-hover:text-cyan-400 transition-colors">
+                    {tool.title}
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed">{tool.desc}</p>
+                </div>
+                <span className="text-xs font-medium text-cyan-400 flex items-center gap-1">
+                  Open <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+
+        <Link
+          href="/public-data"
+          className="mt-2 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-cyan-400/30 transition flex items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3">
+            <Database className="w-5 h-5 text-cyan-400" />
+            <div>
+              <div className="text-sm font-semibold text-white">Open Weather &amp; Disaster Data Portal</div>
+              <div className="text-xs text-zinc-400">
+                Inspect live data sources, API health, update frequency, and export active global events.
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+        </Link>
+      </section>
     </div>
   );
 }
