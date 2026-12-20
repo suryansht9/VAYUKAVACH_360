@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 from typing import Dict, Any, Optional, List
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Body
 from fastapi.middleware.cors import CORSMiddleware
 
 # Ensure both backend dir and repo root are in sys.path
@@ -37,6 +37,7 @@ try:
     from backend.app.weather_gee_service import WeatherGEEService
     from backend.app.predictive_vertex_model import VertexPredictiveModelEngine, VertexPredictiveInferenceRequest
     from backend.app.firebase_sync import FirebaseRealtimeSyncEngine
+    from backend.app.disaster_relief_fund import DisasterReliefFundEngine
 except ImportError:
     try:
         from app.models import (
@@ -61,6 +62,7 @@ except ImportError:
         from app.weather_gee_service import WeatherGEEService
         from app.predictive_vertex_model import VertexPredictiveModelEngine, VertexPredictiveInferenceRequest
         from app.firebase_sync import FirebaseRealtimeSyncEngine
+        from app.disaster_relief_fund import DisasterReliefFundEngine
     except ImportError:
         from models import (
             AssetVulnerabilityRequest,
@@ -84,6 +86,7 @@ except ImportError:
         from weather_gee_service import WeatherGEEService
         from predictive_vertex_model import VertexPredictiveModelEngine, VertexPredictiveInferenceRequest
         from firebase_sync import FirebaseRealtimeSyncEngine
+        from disaster_relief_fund import DisasterReliefFundEngine
 
 app = FastAPI(
     title="VayuKavach 360 API",
@@ -112,6 +115,7 @@ public_data_engine = PublicDataIntegrationEngine()
 weather_service = WeatherGEEService()
 vertex_predictive = VertexPredictiveModelEngine()
 firebase_sync = FirebaseRealtimeSyncEngine()
+relief_fund_engine = DisasterReliefFundEngine()
 
 def get_data_file(filename: str) -> str:
     possible_paths = [
@@ -295,6 +299,116 @@ def get_location_weather_report(req: WeatherLocationRequest):
         longitude=req.longitude,
         predicted_surge_m=req.surge_height_m or 4.2
     )
+
+# --- 8. Global Disaster Relief Funding & Fund Management (Demo / Prototype Workflow) ---
+@app.get("/api/v1/relief-fund/dashboard")
+def get_relief_fund_dashboard():
+    return relief_fund_engine.get_dashboard()
+
+@app.get("/api/v1/relief-fund/transparency")
+def get_relief_fund_transparency():
+    return relief_fund_engine.get_transparency_portal()
+
+@app.post("/api/v1/relief-fund/organizations")
+def register_relief_organization(payload: Dict[str, Any] = Body(...)):
+    try:
+        return relief_fund_engine.register_organization(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=400, detail=f"Missing required field: {exc}")
+
+@app.post("/api/v1/relief-fund/organizations/{org_id}/verify")
+def verify_relief_organization(org_id: str, payload: Dict[str, Any] = Body(...)):
+    try:
+        return relief_fund_engine.verify_organization(
+            org_id=org_id,
+            status=str(payload.get("status", "UNDER_VERIFICATION")),
+            reviewer_name=str(payload.get("reviewer_name", "Compliance Reviewer")),
+            reviewer_role=str(payload.get("reviewer_role", "PUBLIC_VIEWER")),
+            notes=str(payload.get("notes", "")),
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+@app.post("/api/v1/relief-fund/commitments")
+def create_relief_commitment(payload: Dict[str, Any] = Body(...)):
+    try:
+        return relief_fund_engine.create_commitment(payload)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+@app.post("/api/v1/relief-fund/commitments/{commitment_id}/receipt")
+def record_relief_receipt_demo(commitment_id: str, payload: Dict[str, Any] = Body(...)):
+    try:
+        return relief_fund_engine.record_receipt_demo(
+            commitment_id=commitment_id,
+            amount=float(payload.get("amount", 0)),
+            actor_name=str(payload.get("actor_name", "Partner Escrow Officer")),
+            actor_role=str(payload.get("actor_role", "PUBLIC_VIEWER")),
+            reference=str(payload.get("reference", "DEMO-ESCROW-RECEIPT")),
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+@app.post("/api/v1/relief-fund/allocations")
+def create_relief_allocation(payload: Dict[str, Any] = Body(...)):
+    try:
+        return relief_fund_engine.create_allocation(payload)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+@app.post("/api/v1/relief-fund/release-requests")
+def create_relief_release_request(payload: Dict[str, Any] = Body(...)):
+    try:
+        return relief_fund_engine.create_release_request(payload)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+@app.post("/api/v1/relief-fund/release-requests/{request_id}/action")
+def act_on_relief_release_request(request_id: str, payload: Dict[str, Any] = Body(...)):
+    try:
+        return relief_fund_engine.act_on_release_request(
+            request_id=request_id,
+            action=str(payload.get("action", "")),
+            actor_name=str(payload.get("actor_name", "Authorized Officer")),
+            actor_role=str(payload.get("actor_role", "PUBLIC_VIEWER")),
+            note=str(payload.get("note", "")),
+            partner_institution=payload.get("partner_institution"),
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+@app.post("/api/v1/relief-fund/reset-demo")
+def reset_relief_fund_demo(payload: Dict[str, Any] = Body(...)):
+    try:
+        return relief_fund_engine.reset_demo_data(actor_role=str(payload.get("actor_role", "PUBLIC_VIEWER")))
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
 
 if __name__ == "__main__":
     import uvicorn

@@ -17,6 +17,8 @@ import {
   Wind,
   Info,
   PlayCircle,
+  Wallet,
+  CloudLightning,
 } from "lucide-react";
 import { VoiceAssistantModal } from "@/components/VoiceAssistantModal";
 import { useLocation } from "@/context/LocationContext";
@@ -32,8 +34,10 @@ export function Navbar() {
     { href: "/landfall", label: "Landfall", icon: Wind },
     { href: "/command-center", label: "Command", icon: Shield },
     { href: "/weather-report", label: "Weather", icon: Compass },
+    { href: "/risk-intelligence", label: "48h Risk", icon: CloudLightning },
     { href: "/gee-twin", label: "Flood", icon: Activity },
     { href: "/evacuation", label: "Evacuation", icon: Navigation },
+    { href: "/disaster-relief-fund", label: "Relief Fund", icon: Wallet },
     { href: "/public-data", label: "Open Data", icon: Database },
     { href: "/about", label: "About", icon: Info },
   ];

@@ -25,6 +25,12 @@ export function Footer() {
             <Link href="/weather-report" className="hover:text-cyan-400 transition-colors">
               Weather &amp; Forecast
             </Link>
+            <Link href="/risk-intelligence" className="hover:text-cyan-400 transition-colors">
+              48-Hour Risk Intelligence
+            </Link>
+            <Link href="/disaster-relief-fund" className="hover:text-cyan-400 transition-colors">
+              Disaster Relief Fund
+            </Link>
             <Link href="/command-center" className="hover:text-cyan-400 transition-colors">
               Command Center
             </Link>
