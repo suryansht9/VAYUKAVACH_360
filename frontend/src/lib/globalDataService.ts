@@ -361,13 +361,40 @@ export async function fetchGlobalDisasters(): Promise<{
       const lon = Number(coords[0]);
       const lat = Number(coords[1]);
       if (isNaN(lat) || isNaN(lon)) continue;
-      if (props.iscurrent === "false") continue;
+      const isCurrentFlag =
+        props.iscurrent === true || props.iscurrent === "true"
+          ? true
+          : props.iscurrent === false || props.iscurrent === "false"
+          ? false
+          : undefined;
+      if (isCurrentFlag === false) continue;
 
       const { category, label: categoryLabel } = mapGdacsType(props.eventtype);
       const { severity, label: severityLabel } = mapGdacsSeverity(props.alertlevel);
       const id = `gdacs-${props.eventtype || "ev"}-${props.eventid || `${lat.toFixed(1)}-${lon.toFixed(1)}`}`;
       if (seenKeys.has(id)) continue;
       seenKeys.add(id);
+
+      const severityText: string = props.severitydata?.severitytext || "";
+      let windSpeedKmh: number | undefined;
+      const windMatch = severityText.match(/(\d+(?:\.\d+)?)\s*km\/?h/i);
+      if (windMatch) {
+        windSpeedKmh = Math.round(Number(windMatch[1]));
+      } else if (
+        props.eventtype === "TC" &&
+        typeof props.severitydata?.severity === "number" &&
+        props.severitydata.severity > 0
+      ) {
+        windSpeedKmh = Math.round(props.severitydata.severity);
+      }
+
+      const geometryUrl: string | undefined =
+        props.url?.geometry ||
+        (props.eventtype === "TC" && props.eventid
+          ? `https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=${encodeURIComponent(
+              String(props.eventid)
+            )}${props.episodeid != null ? `&episodeid=${encodeURIComponent(String(props.episodeid))}` : ""}`
+          : undefined);
 
       events.push({
         id,
@@ -385,9 +412,16 @@ export async function fetchGlobalDisasters(): Promise<{
         issuedAt: props.fromdate || nowIso,
         updatedAt: props.datemodified || props.todate || props.fromdate || nowIso,
         expiresAt: props.todate || undefined,
-        details: props.description || props.severitydata?.severitytext || `${categoryLabel} reported by GDACS.`,
-        magnitudeOrWind: props.severitydata?.severitytext || undefined,
-        status: "active",
+        details: props.description || severityText || `${categoryLabel} reported by GDACS.`,
+        magnitudeOrWind: severityText || undefined,
+        status: isCurrentFlag === true ? "active" : "monitoring",
+        isCurrentFlag,
+        gdacsEventType: props.eventtype ? String(props.eventtype) : undefined,
+        gdacsEventId: props.eventid != null ? String(props.eventid) : undefined,
+        gdacsEpisodeId: props.episodeid != null ? String(props.episodeid) : undefined,
+        gdacsAlertLevel: props.alertlevel ? String(props.alertlevel).toLowerCase() : undefined,
+        gdacsGeometryUrl: geometryUrl,
+        windSpeedKmh,
       });
       count++;
     }
@@ -564,6 +598,225 @@ export async function fetchGlobalDisasters(): Promise<{
   const result = { events, providers, retrievedAt: nowIso };
   setCached(cacheKey, result, 3 * 60 * 1000);
   return result;
+}
+
+export interface GdacsParsedPoint {
+  lat: number;
+  lon: number;
+  timestamp?: string;
+  label?: string;
+  windKmh?: number;
+  pressureHpa?: number;
+  stage?: string;
+  kind: "observed" | "current" | "forecast" | "landfall_estimate";
+}
+
+export interface GdacsParsedPolygon {
+  id: string;
+  label: string;
+  ring: Array<[number, number]>; // [lat, lon]
+  kind: "cone" | "buffer" | "impact";
+  color?: string;
+}
+
+export interface GdacsCycloneGeometryResult {
+  available: boolean;
+  sourceUrl?: string;
+  points: GdacsParsedPoint[];
+  trackLines: Array<{
+    coords: Array<[number, number]>;
+    isForecast: boolean;
+    label: string;
+  }>;
+  polygons: GdacsParsedPolygon[];
+  hasForecastTrack: boolean;
+  hasUncertaintyCone: boolean;
+  error?: string;
+  retrievedAt: string;
+}
+
+export async function fetchGdacsCycloneGeometry(
+  eventId?: string,
+  episodeId?: string,
+  geometryUrl?: string
+): Promise<GdacsCycloneGeometryResult> {
+  const retrievedAt = new Date().toISOString();
+  const url =
+    geometryUrl ||
+    (eventId
+      ? `https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=${encodeURIComponent(
+          eventId
+        )}${episodeId ? `&episodeid=${encodeURIComponent(episodeId)}` : ""}`
+      : undefined);
+
+  if (!url) {
+    return {
+      available: false,
+      points: [],
+      trackLines: [],
+      polygons: [],
+      hasForecastTrack: false,
+      hasUncertaintyCone: false,
+      error: "No GDACS geometry endpoint available for this storm record.",
+      retrievedAt,
+    };
+  }
+
+  const cacheKey = `gdacs-geom:${url}`;
+  const cached = getCached<GdacsCycloneGeometryResult>(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const geo = await fetchJsonWithTimeout(url, 9000);
+    const features: any[] = Array.isArray(geo?.features) ? geo.features : [];
+    const points: GdacsParsedPoint[] = [];
+    const trackLines: GdacsCycloneGeometryResult["trackLines"] = [];
+    const polygons: GdacsParsedPolygon[] = [];
+    let hasForecastTrack = false;
+    let hasUncertaintyCone = false;
+
+    const classifyIsForecast = (props: any): boolean => {
+      const text = `${props?.Class || ""} ${props?.polygontype || ""} ${props?.polygonlabel || ""} ${
+        props?.description || ""
+      } ${props?.advisory || ""}`.toLowerCase();
+      if (text.includes("forecast") || text.includes("cone") || text.includes("predicted")) {
+        return true;
+      }
+      if (props?.isforecast === true || props?.isforecast === "true") return true;
+      return false;
+    };
+
+    const parseWind = (props: any): number | undefined => {
+      const raw =
+        props?.maxwind ?? props?.wind_speed ?? props?.windspeed ?? props?.severitydata?.severity;
+      if (typeof raw === "number" && raw > 0 && raw < 450) return Math.round(raw);
+      const text = `${props?.description || ""} ${props?.polygonlabel || ""}`;
+      const match = text.match(/(\d+(?:\.\d+)?)\s*km\/?h/i);
+      if (match) return Math.round(Number(match[1]));
+      return undefined;
+    };
+
+    const parsePressure = (props: any): number | undefined => {
+      const raw = props?.pressure ?? props?.central_pressure;
+      if (typeof raw === "number" && raw > 800 && raw < 1050) return Math.round(raw);
+      const text = `${props?.description || ""}`;
+      const match = text.match(/(\d{3,4})\s*hpa/i);
+      if (match) return Math.round(Number(match[1]));
+      return undefined;
+    };
+
+    const pushRing = (ring: any[], id: string, label: string, props: any) => {
+      if (!Array.isArray(ring) || ring.length < 3) return;
+      const latLonRing: Array<[number, number]> = ring
+        .filter((c) => Array.isArray(c) && c.length >= 2)
+        .map((c) => [Number(c[1]), Number(c[0])] as [number, number])
+        .filter(([la, lo]) => !isNaN(la) && !isNaN(lo));
+      if (latLonRing.length < 3) return;
+      const rawText = `${label} ${props?.Class || ""} ${props?.polygontype || ""}`.toLowerCase();
+      const isCone =
+        rawText.includes("cone") || rawText.includes("uncertainty") || rawText.includes("forecast");
+      const isBuffer = rawText.includes("buffer") || rawText.includes("60") || rawText.includes("90") || rawText.includes("120") || rawText.includes("wind");
+      if (isCone) hasUncertaintyCone = true;
+      polygons.push({
+        id,
+        label: label || props?.Class || "Reported storm area",
+        ring: latLonRing,
+        kind: isCone ? "cone" : isBuffer ? "buffer" : "impact",
+      });
+    };
+
+    features.forEach((f, idx) => {
+      const geom = f?.geometry;
+      const props = f?.properties || {};
+      if (!geom || !geom.type || !geom.coordinates) return;
+
+      const label = String(
+        props.polygonlabel || props.description || props.Class || props.name || `Geometry ${idx + 1}`
+      );
+      const isForecast = classifyIsForecast(props);
+
+      if (geom.type === "Point" && Array.isArray(geom.coordinates) && geom.coordinates.length >= 2) {
+        const lon = Number(geom.coordinates[0]);
+        const lat = Number(geom.coordinates[1]);
+        if (isNaN(lat) || isNaN(lon)) return;
+        const ts = props.forecastdate || props.date || props.fromdate || props.todate;
+        const isCurrent =
+          props.iscurrent === true ||
+          props.iscurrent === "true" ||
+          label.toLowerCase().includes("current");
+        const kind: GdacsParsedPoint["kind"] = isCurrent
+          ? "current"
+          : isForecast
+          ? "forecast"
+          : "observed";
+        if (isForecast) hasForecastTrack = true;
+        points.push({
+          lat,
+          lon,
+          timestamp: ts ? String(ts) : undefined,
+          label,
+          windKmh: parseWind(props),
+          pressureHpa: parsePressure(props),
+          stage: props.Class || props.severity || (isForecast ? "Forecast Point" : "Observed Position"),
+          kind,
+        });
+      } else if (geom.type === "LineString" && Array.isArray(geom.coordinates)) {
+        const coords: Array<[number, number]> = geom.coordinates
+          .filter((c: any) => Array.isArray(c) && c.length >= 2)
+          .map((c: any) => [Number(c[1]), Number(c[0])] as [number, number])
+          .filter(([la, lo]) => !isNaN(la) && !isNaN(lo));
+        if (coords.length > 1) {
+          if (isForecast) hasForecastTrack = true;
+          trackLines.push({ coords, isForecast, label });
+        }
+      } else if (geom.type === "MultiLineString" && Array.isArray(geom.coordinates)) {
+        geom.coordinates.forEach((line: any[]) => {
+          if (!Array.isArray(line)) return;
+          const coords: Array<[number, number]> = line
+            .filter((c) => Array.isArray(c) && c.length >= 2)
+            .map((c) => [Number(c[1]), Number(c[0])] as [number, number])
+            .filter(([la, lo]) => !isNaN(la) && !isNaN(lo));
+          if (coords.length > 1) {
+            if (isForecast) hasForecastTrack = true;
+            trackLines.push({ coords, isForecast, label });
+          }
+        });
+      } else if (geom.type === "Polygon" && Array.isArray(geom.coordinates?.[0])) {
+        pushRing(geom.coordinates[0], `poly-${idx}`, label, props);
+      } else if (geom.type === "MultiPolygon" && Array.isArray(geom.coordinates)) {
+        geom.coordinates.forEach((poly: any[], pIdx: number) => {
+          if (Array.isArray(poly?.[0])) {
+            pushRing(poly[0], `mpoly-${idx}-${pIdx}`, label, props);
+          }
+        });
+      }
+    });
+
+    const result: GdacsCycloneGeometryResult = {
+      available: points.length > 0 || trackLines.length > 0 || polygons.length > 0,
+      sourceUrl: url,
+      points,
+      trackLines,
+      polygons,
+      hasForecastTrack,
+      hasUncertaintyCone,
+      retrievedAt,
+    };
+    setCached(cacheKey, result, 5 * 60 * 1000);
+    return result;
+  } catch (err: any) {
+    return {
+      available: false,
+      sourceUrl: url,
+      points: [],
+      trackLines: [],
+      polygons: [],
+      hasForecastTrack: false,
+      hasUncertaintyCone: false,
+      error: err?.message || "Could not load storm track geometry from GDACS.",
+      retrievedAt,
+    };
+  }
 }
 
 export interface GlobalElevationCell {

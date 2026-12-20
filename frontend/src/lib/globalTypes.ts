@@ -46,6 +46,15 @@ export interface DisasterEvent {
   details: string;
   magnitudeOrWind?: string;
   status: "active" | "monitoring";
+  // Optional provider metadata (never fabricated)
+  isCurrentFlag?: boolean;
+  gdacsEventType?: string;
+  gdacsEventId?: string;
+  gdacsEpisodeId?: string;
+  gdacsAlertLevel?: string;
+  gdacsGeometryUrl?: string;
+  windSpeedKmh?: number;
+  centralPressureHpa?: number;
 }
 
 export interface ProviderStatus {
