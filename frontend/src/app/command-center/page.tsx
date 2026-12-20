@@ -17,6 +17,7 @@ import {
   Database,
 } from "lucide-react";
 import { GlobalLocationSearch } from "@/components/GlobalLocationSearch";
+import { ExplainThisFeature } from "@/components/ExplainThisFeature";
 import { useLocation } from "@/context/LocationContext";
 import {
   DisasterCategory,
@@ -120,14 +121,24 @@ export default function CommandCenterPage() {
           </div>
         </div>
 
-        <button
-          onClick={loadDisasters}
-          disabled={loadingEvents}
-          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white flex items-center gap-2"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loadingEvents ? "animate-spin" : ""}`} />
-          <span>Refresh Live Feeds</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExplainThisFeature
+            title="Global Disaster Command Center"
+            status="Working"
+            whatItDoes="Brings together active global disaster feeds, your selected city's weather risk, provider health status, and country emergency numbers on one screen."
+            howItWorks="It fetches live event lists from GDACS, NASA EONET, and USGS Earthquakes, combines them with Open-Meteo weather for your selected city, and lets you filter by disaster type or severity."
+            dataUsed="GDACS, NASA EONET, USGS Earthquake Hazards, Open-Meteo Forecast API, and built-in country emergency numbers."
+            limitations="Feed availability depends on external public servers. Always verify active emergencies through your local official authorities."
+          />
+          <button
+            onClick={loadDisasters}
+            disabled={loadingEvents}
+            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white flex items-center gap-2"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingEvents ? "animate-spin" : ""}`} />
+            <span>Refresh Live Feeds</span>
+          </button>
+        </div>
       </div>
 
       {/* Location Selector */}

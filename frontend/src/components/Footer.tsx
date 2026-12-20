@@ -19,6 +19,9 @@ export function Footer() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs">
+            <Link href="/landfall" className="hover:text-cyan-400 transition-colors">
+              Landfall Intelligence
+            </Link>
             <Link href="/weather-report" className="hover:text-cyan-400 transition-colors">
               Weather &amp; Forecast
             </Link>
@@ -33,6 +36,12 @@ export function Footer() {
             </Link>
             <Link href="/public-data" className="hover:text-cyan-400 transition-colors">
               Open Data
+            </Link>
+            <Link href="/about" className="hover:text-cyan-400 transition-colors">
+              About
+            </Link>
+            <Link href="/demo" className="hover:text-cyan-400 transition-colors">
+              Demo Mode
             </Link>
           </div>
         </div>

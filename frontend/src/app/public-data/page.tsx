@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PublicDataTelemetry } from "@/components/PublicDataTelemetry";
+import { ExplainThisFeature } from "@/components/ExplainThisFeature";
 
 export default function PublicDataPage() {
   return (
@@ -25,12 +26,22 @@ export default function PublicDataPage() {
             </p>
           </div>
         </div>
-        <Link
-          href="/command-center"
-          className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition"
-        >
-          Open Command Center
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExplainThisFeature
+            title="Global Open Data Portal"
+            status="Working"
+            whatItDoes="Shows every public data provider used by VayuKavach 360, what information it supplies, coverage area, update frequency, and current connection status."
+            howItWorks="Each time the page loads, it reads live health status from our connected public APIs and displays transparent links to each official source."
+            dataUsed="Open-Meteo, GDACS, NASA EONET, USGS Earthquakes, Copernicus DEM, OpenStreetMap Overpass, and OSRM."
+            limitations="Some public feeds may occasionally be slow, rate-limited, or unavailable in certain regions. When that happens, we show an honest error or empty state."
+          />
+          <Link
+            href="/command-center"
+            className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition"
+          >
+            Open Command Center
+          </Link>
+        </div>
       </div>
 
       <PublicDataTelemetry />

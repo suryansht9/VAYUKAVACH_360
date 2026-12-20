@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { LiveWeatherLocator } from "@/components/LiveWeatherLocator";
+import { ExplainThisFeature } from "@/components/ExplainThisFeature";
 
 export default function WeatherReportPage() {
   return (
@@ -25,12 +26,22 @@ export default function WeatherReportPage() {
             </p>
           </div>
         </div>
-        <Link
-          href="/command-center"
-          className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition"
-        >
-          Open Command Center
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExplainThisFeature
+            title="Global Weather & Forecast"
+            status="Working"
+            whatItDoes="Shows current weather conditions, next 48 hours hourly forecast, 7-day outlook, and a plain-English weather risk summary for any city or country worldwide."
+            howItWorks="When you search a location, VayuKavach 360 sends its latitude and longitude to the Open-Meteo Forecast API and checks wind and rainfall thresholds to highlight unsettled weather."
+            dataUsed="Open-Meteo Forecast API (combines global open meteorological models like NOAA, ECMWF, DWD, and JMA)."
+            limitations="Forecasts are estimates, not guarantees. Always check official national weather warnings before making critical safety decisions."
+          />
+          <Link
+            href="/command-center"
+            className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition"
+          >
+            Open Command Center
+          </Link>
+        </div>
       </div>
 
       <LiveWeatherLocator />

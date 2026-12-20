@@ -14,6 +14,9 @@ import {
   MapPin,
   Menu,
   X,
+  Wind,
+  Info,
+  PlayCircle,
 } from "lucide-react";
 import { VoiceAssistantModal } from "@/components/VoiceAssistantModal";
 import { useLocation } from "@/context/LocationContext";
@@ -26,11 +29,13 @@ export function Navbar() {
 
   const links = [
     { href: "/", label: "Home", icon: Globe },
-    { href: "/command-center", label: "Command Center", icon: Shield },
-    { href: "/weather-report", label: "Weather & Forecast", icon: Compass },
-    { href: "/gee-twin", label: "Flood Analysis", icon: Activity },
-    { href: "/evacuation", label: "Evacuation Router", icon: Navigation },
+    { href: "/landfall", label: "Landfall", icon: Wind },
+    { href: "/command-center", label: "Command", icon: Shield },
+    { href: "/weather-report", label: "Weather", icon: Compass },
+    { href: "/gee-twin", label: "Flood", icon: Activity },
+    { href: "/evacuation", label: "Evacuation", icon: Navigation },
     { href: "/public-data", label: "Open Data", icon: Database },
+    { href: "/about", label: "About", icon: Info },
   ];
 
   return (
@@ -90,6 +95,15 @@ export function Navbar() {
                 <span className="truncate">{location.name}</span>
               </Link>
             )}
+
+            <Link
+              href="/demo"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 text-xs font-medium hover:bg-cyan-400/25 transition-all"
+              title="Open 5-Minute Startup Demo Mode"
+            >
+              <PlayCircle className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Demo</span>
+            </Link>
 
             <button
               onClick={() => setIsVoiceOpen(true)}

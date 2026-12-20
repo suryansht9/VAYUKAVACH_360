@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SurgeEvacuationRouter } from "@/components/SurgeEvacuationRouter";
+import { ExplainThisFeature } from "@/components/ExplainThisFeature";
 
 export default function EvacuationPage() {
   return (
@@ -25,12 +26,22 @@ export default function EvacuationPage() {
             </p>
           </div>
         </div>
-        <Link
-          href="/command-center"
-          className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition"
-        >
-          Open Command Center
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExplainThisFeature
+            title="Global Evacuation Route Assistant"
+            status="Partially Working"
+            whatItDoes="Finds nearby hospitals, shelters, fire stations, and police stations and calculates driving routes between your starting point and a selected destination."
+            howItWorks="It uses OpenStreetMap Overpass to locate nearby mapped emergency facilities and OSRM to draw real road routes with distance and estimated travel time."
+            dataUsed="OpenStreetMap Overpass API, OSRM routing engine, and global active disaster feeds for nearby alert checks."
+            limitations="Does NOT have live road closures, traffic, or government-verified shelter capacity. Never treat a route as guaranteed safe during an active emergency — follow local authorities."
+          />
+          <Link
+            href="/command-center"
+            className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition"
+          >
+            Open Command Center
+          </Link>
+        </div>
       </div>
 
       <SurgeEvacuationRouter />

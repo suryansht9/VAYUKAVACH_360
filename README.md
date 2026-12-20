@@ -1,76 +1,75 @@
 # VayuKavach 360
 
-**Global Weather Intelligence & Disaster Safety Platform**
+**Global Weather Intelligence, Landfall Prediction & Disaster Safety Platform**
 
-> Know the Weather. Understand the Risk. Stay Safe.
+Live Website: https://vayukavach-360-six.vercel.app/
 
-VayuKavach 360 is an independent, global platform for checking live weather, 48-hour and 7-day forecasts, active natural disasters, terrain elevation exposure simulations, nearby emergency facilities, and road routes worldwide.
+VayuKavach 360 is a student-built global weather and disaster safety platform designed to answer five simple questions for anyone around the world:
 
-## Key Features
+1. **What** disaster is happening or likely to happen?
+2. **Where** could it happen?
+3. **When** could it happen?
+4. **How serious** could the impact be?
+5. **What should people do** to stay safe?
 
-- **Global Location Search**: Search any city, town, village, region, country, or `latitude, longitude` worldwide, or use your browser GPS location. Multiple matches are shown for selection.
-- **Shared Location Context**: Selecting a location updates Weather & Forecast, Command Center, Flood & Terrain Analysis, Evacuation Router, and the Safety Assistant consistently.
-- **Live 3D Global Disaster Globe**: Displays verified active events from **GDACS**, **NASA EONET**, and **USGS Earthquakes** with clickable event details and category filters. No fake markers are generated.
-- **Global Weather & Forecast (`/weather-report`)**:
-  - Current weather (temperature, feels like, condition, humidity, wind speed & direction, gusts, pressure, rainfall, visibility).
-  - Next 48 hours hourly forecast.
-  - 7-day daily forecast.
-  - Weather-based risk check (clearly separated from official government warnings).
-  - Nearby active disaster events within 600 km.
-- **Global Disaster Command Center (`/command-center`)**:
-  - Active global event overview with type, severity, and country/keyword filters.
-  - Local weather and risk summary for the selected location.
-  - Country-appropriate emergency numbers where verified.
-  - Live data provider status and latency.
-- **Global Flood & Terrain Analysis (`/gee-twin`)**:
-  - Fetches real elevation data from **Open-Meteo Elevation API (Copernicus DEM)** for any location worldwide.
-  - Interactive hypothetical water-level simulation, clearly labeled as a simulation (not an official flood forecast) with explicit model limitations.
-- **Global Emergency & Evacuation Router (`/evacuation`)**:
-  - Queries **OpenStreetMap Overpass API** for nearby hospitals, shelters, fire stations, and police stations (never invents beds or phone numbers).
-  - Computes real road routes using **OSRM** with distance, estimated time, and alternatives on a Leaflet map.
-  - Always displays safety notices stating routes never override official evacuation orders.
-- **Global Open Weather & Disaster Data (`/public-data`)**:
-  - Searchable, filterable directory of verified global data providers (Open-Meteo, Copernicus, GDACS, NASA EONET, USGS, OSRM, OpenStreetMap, NOAA/NHC, ECMWF, IMD, ISRO Bhuvan, IBTrACS).
-  - Distinguishes `LIVE`, `FORECAST`, `HISTORICAL`, `TERRAIN`, and `ROUTING` datasets.
-  - Live reachability checks and JSON export.
-- **Multilingual Safety Assistant**:
-  - Location-aware text & read-aloud assistant supporting English, Hindi, Odia, Bengali, Telugu, Spanish, and French.
+---
 
-## Architecture
+## Key Features & Honest Status
 
-- **Frontend**: Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Three.js, Leaflet.
-- **Backend (Optional)**: FastAPI (`backend/app/main.py`) with CORS enabled and Docker support.
-- **Live Browser APIs (no API keys required)**:
-  - Open-Meteo Geocoding API
-  - Open-Meteo Forecast API
-  - Open-Meteo Elevation API (Copernicus DEM)
-  - GDACS Event List API
-  - NASA EONET v3 API
-  - USGS Earthquake GeoJSON Feed
-  - OpenStreetMap Nominatim (reverse geocoding) & Overpass API (nearby facilities)
-  - Project OSRM (road routing)
+| Feature | Route | Status | Data Source |
+| :--- | :--- | :--- | :--- |
+| **Interactive 3D Earth & Live Warning Feed** | `/` | **Working** | GDACS, NASA EONET, USGS Earthquakes |
+| **Landfall Intelligence (Live Feed)** | `/landfall` | **Partially Working** | GDACS, NASA EONET |
+| **Landfall Replay (Sample Scenario)** | `/landfall` | **Demonstration Only** | Local `cyclone_tracks.json` (clearly labeled) |
+| **Global Weather & Forecast (48h / 7d)** | `/weather-report` | **Working** | Open-Meteo Forecast API |
+| **Global Disaster Command Center** | `/command-center` | **Working** | GDACS, NASA EONET, USGS, Open-Meteo |
+| **Flood & Terrain Elevation Screening** | `/gee-twin` | **Partially Working** | Open-Meteo Elevation API (Copernicus DEM ~90m) |
+| **Evacuation Route Assistant** | `/evacuation` | **Partially Working** | OpenStreetMap Overpass & OSRM |
+| **Open Data Portal** | `/public-data` | **Working** | Live provider health & catalog |
+| **About Platform** | `/about` | **Working** | Project vision, tech guide & status table |
+| **5-Minute Startup Demo Mode** | `/demo` | **Working** | Step-by-step judge walkthrough & scripts |
+| **Government Emergency Broadcasts (SMS)** | — | **Requires Official Permission** | Needs agency partnerships |
 
-## Local Development
+---
 
-### Frontend
+## How to Run Locally
 
+### Frontend (Next.js)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+Open `http://localhost:3000` in your browser.
 
-Open `http://localhost:3000`.
-
-### Backend (Optional)
-
+### Build for Production
 ```bash
-pip install -r backend/requirements.txt
-uvicorn backend.app.main:app --reload --port 8000
+cd frontend
+npm run build
+npm start
 ```
 
-## Safety & Accuracy Notice
+### Optional Backend (Python / FastAPI)
+```bash
+pip install -r requirements.txt
+python run_backend.py
+```
 
-- Weather forecasts, elevation simulations, and road routes are informational and **never** replace official government warnings or evacuation orders.
-- Historical reanalysis datasets (such as ERA5 or IBTrACS) are labeled separately from live observations and forecasts.
-- No trained PyTorch/TensorFlow model is bundled in this repository.
+---
+
+## How to Explain VayuKavach 360 to Judges (Simple Script)
+
+1. **Opening (30s):** *"VayuKavach 360 answers five simple questions: what disaster is happening, where, when, how serious it is, and what people should do. Here is our rotating 3D Earth showing real public alerts from GDACS, NASA EONET, and USGS — with zero fake live disasters."*
+2. **Landfall Intelligence (1.5m):** *"Our main highlight is Landfall Intelligence. It shows active cyclones, forecast uncertainty circles, and strictly separates **Forecast**, **Automated Detection**, and **Official Confirmation**. When no live storm track is active, we show a clearly labeled Simulated Demo Replay."*
+3. **Weather & Flood (1m):** *"Using our shared global location search, anyone can check live weather and 48-hour forecasts in any country via Open-Meteo, or screen low-lying terrain using real Copernicus DEM ground heights."*
+4. **Evacuation Assistance (45s):** *"We map nearby hospitals and shelters and compute real driving routes with OpenStreetMap and OSRM. Because live road closures aren't always public, we use honest labels and remind people to follow official orders."*
+5. **Close (45s):** *"Every module includes an 'Explain This Feature' button in simple English, and our Open Data Portal shows exact sources and timestamps. Our next roadmap steps are official agency forecast cones and real-time road closure feeds."*
+
+---
+
+## Limitations & Safety Notice
+
+- **Earthquakes** cannot be predicted in advance. All earthquake markers show **detected activity** only.
+- **Flood & Terrain Analysis** is a simple elevation screening simulation. It does not model river flow, drainage, tides, or levees.
+- **Evacuation Routes** do not include live road closures or verified shelter capacity. During an active emergency, always follow instructions from local emergency authorities.
+- **Forecasts** always include uncertainty and are not replacements for official national weather warnings.

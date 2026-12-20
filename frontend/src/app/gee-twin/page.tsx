@@ -19,6 +19,7 @@ import {
   GlobalFloodTerrainAnalysis,
 } from "@/lib/globalDataService";
 import { WeatherForecastReport } from "@/lib/globalTypes";
+import { ExplainThisFeature } from "@/components/ExplainThisFeature";
 
 const GEEInundationMap = dynamic(
   () => import("@/components/GEEInundationMap").then((mod) => mod.GEEInundationMap),
@@ -106,16 +107,26 @@ export default function GEETwinPage() {
             </p>
           </div>
         </div>
-        {location && (
-          <button
-            onClick={runAnalysis}
-            disabled={loading}
-            className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 flex items-center gap-1.5"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Re-run</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ExplainThisFeature
+            title="Global Flood & Terrain Analysis"
+            status="Partially Working"
+            whatItDoes="Reads real ground height around any selected location and highlights which areas are lower than a chosen water-level scenario."
+            howItWorks="It creates a 10×10 grid of coordinates around your selected city, fetches real elevation values from Open-Meteo (Copernicus DEM), and compares each point against your slider level."
+            dataUsed="Open-Meteo Elevation API (Copernicus DEM ~90m resolution) and live weather forecast context."
+            limitations="This is a simple terrain screening simulation. It does NOT model river flow, drainage, levees, tides, or rainfall runoff. Never treat simulated depths as real flood measurements."
+          />
+          {location && (
+            <button
+              onClick={runAnalysis}
+              disabled={loading}
+              className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span>Re-run</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Location Selector */}
