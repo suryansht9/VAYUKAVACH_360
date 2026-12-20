@@ -334,27 +334,48 @@ function mapGdacsSeverity(alertLevel?: string): { severity: RiskColor; label: st
   }
 }
 
-export async function fetchGlobalDisasters(): Promise<{
+export async function fetchGlobalDisasters(forceRefresh = false): Promise<{
   events: DisasterEvent[];
   providers: ProviderStatus[];
   retrievedAt: string;
 }> {
   const cacheKey = "global-disasters-v1";
-  const cached = getCached<{ events: DisasterEvent[]; providers: ProviderStatus[]; retrievedAt: string }>(cacheKey);
-  if (cached) return cached;
+  if (!forceRefresh) {
+    const cached = getCached<{ events: DisasterEvent[]; providers: ProviderStatus[]; retrievedAt: string }>(cacheKey);
+    if (cached) return cached;
+  }
 
+  const fetchOpts: RequestInit | undefined = forceRefresh ? { cache: "no-store" } : undefined;
   const events: DisasterEvent[] = [];
   const providers: ProviderStatus[] = [];
   const seenKeys = new Set<string>();
   const nowIso = new Date().toISOString();
 
   // 1. GDACS (Global Disaster Alert and Coordination System)
+  // Fetch BOTH the general MAP feed and dedicated TC (Tropical Cyclone) feed
+  // so active cyclones are never truncated past the first 60 events.
   const gdacsStart = Date.now();
   try {
-    const gdacs = await fetchJsonWithTimeout("https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP", 8000);
-    const features: any[] = gdacs?.features || [];
+    const [gdacsAllRes, gdacsTcRes] = await Promise.allSettled([
+      fetchJsonWithTimeout("https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP", 8000, fetchOpts),
+      fetchJsonWithTimeout("https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventlist=TC", 8000, fetchOpts),
+    ]);
+
+    const combinedFeatures: any[] = [];
+    if (gdacsTcRes.status === "fulfilled" && Array.isArray(gdacsTcRes.value?.features)) {
+      combinedFeatures.push(...gdacsTcRes.value.features);
+    }
+    if (gdacsAllRes.status === "fulfilled" && Array.isArray(gdacsAllRes.value?.features)) {
+      combinedFeatures.push(...gdacsAllRes.value.features.slice(0, 60));
+    }
+
+    if (gdacsAllRes.status === "rejected" && gdacsTcRes.status === "rejected") {
+      throw gdacsAllRes.reason || gdacsTcRes.reason || new Error("GDACS unavailable");
+    }
+
+    const features: any[] = combinedFeatures;
     let count = 0;
-    for (const f of features.slice(0, 60)) {
+    for (const f of features) {
       const props = f.properties || {};
       const coords = f.geometry?.coordinates;
       if (!Array.isArray(coords) || coords.length < 2) continue;
@@ -409,8 +430,9 @@ export async function fetchGlobalDisasters(): Promise<{
         country: props.country || "International",
         source: "GDACS",
         sourceUrl: props.url?.report || "https://www.gdacs.org/",
-        issuedAt: props.fromdate || nowIso,
-        updatedAt: props.datemodified || props.todate || props.fromdate || nowIso,
+        issuedAt: props.fromdate || "",
+        // Never fabricate "now" if the provider omitted the update timestamp
+        updatedAt: props.datemodified || props.todate || props.fromdate || "",
         expiresAt: props.todate || undefined,
         details: props.description || severityText || `${categoryLabel} reported by GDACS.`,
         magnitudeOrWind: severityText || undefined,
@@ -447,7 +469,7 @@ export async function fetchGlobalDisasters(): Promise<{
   // 2. NASA EONET (Earth Observatory Natural Event Tracker)
   const eonetStart = Date.now();
   try {
-    const eonet = await fetchJsonWithTimeout("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=50", 8000);
+    const eonet = await fetchJsonWithTimeout("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=50", 8000, fetchOpts);
     const items: any[] = eonet?.events || [];
     let count = 0;
     for (const item of items) {
@@ -495,8 +517,8 @@ export async function fetchGlobalDisasters(): Promise<{
         country: "Global Observation",
         source: "NASA EONET",
         sourceUrl: item.sources?.[0]?.url || item.link || "https://eonet.gsfc.nasa.gov/",
-        issuedAt: geoms[0]?.date || nowIso,
-        updatedAt: latest.date || nowIso,
+        issuedAt: geoms[0]?.date || "",
+        updatedAt: latest.date || "",
         details: item.description || `${categoryLabel} tracked via NASA EONET satellite & agency feeds.`,
         magnitudeOrWind:
           latest.magnitudeValue != null
@@ -530,7 +552,8 @@ export async function fetchGlobalDisasters(): Promise<{
   try {
     const usgs = await fetchJsonWithTimeout(
       "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson",
-      7000
+      7000,
+      fetchOpts
     );
     const features: any[] = usgs?.features || [];
     let count = 0;
@@ -560,8 +583,8 @@ export async function fetchGlobalDisasters(): Promise<{
         country: "Global Seismic Feed",
         source: "USGS Earthquakes",
         sourceUrl: props.url || "https://earthquake.usgs.gov/",
-        issuedAt: props.time ? new Date(props.time).toISOString() : nowIso,
-        updatedAt: props.updated ? new Date(props.updated).toISOString() : nowIso,
+        issuedAt: props.time ? new Date(props.time).toISOString() : "",
+        updatedAt: props.updated ? new Date(props.updated).toISOString() : "",
         details: `Magnitude ${mag.toFixed(1)} earthquake at depth ${coords[2] != null ? `${Number(coords[2]).toFixed(1)} km` : "unknown"}.`,
         magnitudeOrWind: `M${mag.toFixed(1)}`,
         status: "active",
@@ -638,7 +661,8 @@ export interface GdacsCycloneGeometryResult {
 export async function fetchGdacsCycloneGeometry(
   eventId?: string,
   episodeId?: string,
-  geometryUrl?: string
+  geometryUrl?: string,
+  forceRefresh = false
 ): Promise<GdacsCycloneGeometryResult> {
   const retrievedAt = new Date().toISOString();
   const url =
@@ -663,11 +687,13 @@ export async function fetchGdacsCycloneGeometry(
   }
 
   const cacheKey = `gdacs-geom:${url}`;
-  const cached = getCached<GdacsCycloneGeometryResult>(cacheKey);
-  if (cached) return cached;
+  if (!forceRefresh) {
+    const cached = getCached<GdacsCycloneGeometryResult>(cacheKey);
+    if (cached) return cached;
+  }
 
   try {
-    const geo = await fetchJsonWithTimeout(url, 9000);
+    const geo = await fetchJsonWithTimeout(url, 9000, forceRefresh ? { cache: "no-store" } : undefined);
     const features: any[] = Array.isArray(geo?.features) ? geo.features : [];
     const points: GdacsParsedPoint[] = [];
     const trackLines: GdacsCycloneGeometryResult["trackLines"] = [];
@@ -1204,3 +1230,105 @@ export const OPEN_DATA_CATALOG: OpenDataProvider[] = [
     url: "https://www.ncei.noaa.gov/products/international-best-track-archive",
   },
 ];
+
+export interface SatelliteImageryFrame {
+  timeUnix: number;
+  timeIso: string;
+  tileUrl: string;
+  kind: "infrared" | "radar";
+}
+
+export interface SatelliteImageryResult {
+  available: boolean;
+  provider: string;
+  sourceUrl: string;
+  satelliteFrames: SatelliteImageryFrame[];
+  radarFrames: SatelliteImageryFrame[];
+  retrievedAt: string;
+  note: string;
+  error?: string;
+}
+
+/**
+ * Fetches free, no-API-key global infrared satellite cloud imagery and
+ * precipitation radar tiles from the RainViewer Public Weather Maps API.
+ * Used as an honest live cloud-structure overlay on Landfall Intelligence.
+ */
+export async function fetchSatelliteImageryFrames(
+  forceRefresh = false
+): Promise<SatelliteImageryResult> {
+  const retrievedAt = new Date().toISOString();
+  const cacheKey = "rainviewer-sat-frames-v1";
+  if (!forceRefresh) {
+    const cached = getCached<SatelliteImageryResult>(cacheKey);
+    if (cached) return cached;
+  }
+
+  try {
+    const data = await fetchJsonWithTimeout(
+      "https://api.rainviewer.com/public/weather-maps.json",
+      8000,
+      forceRefresh ? { cache: "no-store" } : undefined
+    );
+    const host: string = typeof data?.host === "string" ? data.host : "https://tilecache.rainviewer.com";
+    const satRaw: any[] = Array.isArray(data?.satellite?.infrared) ? data.satellite.infrared : [];
+    const radarRaw: any[] = Array.isArray(data?.radar?.past) ? data.radar.past : [];
+
+    // Keep the most recent 6 frames for clean previous-vs-latest comparison
+    const satelliteFrames: SatelliteImageryFrame[] = satRaw
+      .slice(-6)
+      .filter((f) => f && typeof f.time === "number" && typeof f.path === "string")
+      .map((f) => ({
+        timeUnix: f.time,
+        timeIso: new Date(f.time * 1000).toISOString(),
+        tileUrl: `${host}${f.path}/256/{z}/{x}/{y}/0/0_0.png`,
+        kind: "infrared",
+      }));
+
+    const radarFrames: SatelliteImageryFrame[] = radarRaw
+      .slice(-6)
+      .filter((f) => f && typeof f.time === "number" && typeof f.path === "string")
+      .map((f) => ({
+        timeUnix: f.time,
+        timeIso: new Date(f.time * 1000).toISOString(),
+        tileUrl: `${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,
+        kind: "radar",
+      }));
+
+    const available = satelliteFrames.length > 0 || radarFrames.length > 0;
+    const result: SatelliteImageryResult = {
+      available,
+      provider: "RainViewer (Free Public Satellite IR & Radar)",
+      sourceUrl: "https://www.rainviewer.com/api.html",
+      satelliteFrames,
+      radarFrames,
+      retrievedAt,
+      note: available
+        ? "Frames typically update every 10–15 minutes. Satellite images help us observe the storm's cloud structure and movement."
+        : "No recent satellite cloud frames were returned by the provider.",
+    };
+    setCached(cacheKey, result, 2 * 60 * 1000);
+    return result;
+  } catch (err: any) {
+    return {
+      available: false,
+      provider: "RainViewer (Free Public Satellite IR & Radar)",
+      sourceUrl: "https://www.rainviewer.com/api.html",
+      satelliteFrames: [],
+      radarFrames: [],
+      retrievedAt,
+      note: "Satellite imagery is currently unavailable.",
+      error: err?.message || "Could not reach satellite imagery provider.",
+    };
+  }
+}
+
+export function buildExternalSatelliteLink(lat: number, lon: number): string {
+  // Free public NASA Worldview link centered on the storm coordinates
+  const d = 12;
+  const west = Math.max(-180, lon - d).toFixed(2);
+  const south = Math.max(-90, lat - d).toFixed(2);
+  const east = Math.min(180, lon + d).toFixed(2);
+  const north = Math.min(90, lat + d).toFixed(2);
+  return `https://worldview.earthdata.nasa.gov/?v=${west},${south},${east},${north}`;
+}

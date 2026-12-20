@@ -19,34 +19,28 @@ export function Footer() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs">
-            <Link href="/landfall" className="hover:text-cyan-400 transition-colors">
-              Landfall Intelligence
+            <Link href="/" className="hover:text-cyan-400 transition-colors">
+              Home
             </Link>
-            <Link href="/weather-report" className="hover:text-cyan-400 transition-colors">
-              Weather &amp; Forecast
+            <Link href="/landfall" className="hover:text-cyan-400 transition-colors">
+              Landfall
             </Link>
             <Link href="/risk-intelligence" className="hover:text-cyan-400 transition-colors">
-              48-Hour Risk Intelligence
+              48-Hour Forecast
             </Link>
-            <Link href="/disaster-relief-fund" className="hover:text-cyan-400 transition-colors">
-              Disaster Relief Fund
+            <Link href="/evacuation" className="hover:text-cyan-400 transition-colors">
+              Evacuation
             </Link>
             <Link href="/command-center" className="hover:text-cyan-400 transition-colors">
               Command Center
             </Link>
-            <Link href="/gee-twin" className="hover:text-cyan-400 transition-colors">
-              Flood Analysis
-            </Link>
-            <Link href="/evacuation" className="hover:text-cyan-400 transition-colors">
-              Evacuation Router
-            </Link>
-            <Link href="/public-data" className="hover:text-cyan-400 transition-colors">
-              Open Data
+            <Link href="/disaster-relief-fund" className="hover:text-cyan-400 transition-colors">
+              Relief Fund
             </Link>
             <Link href="/about" className="hover:text-cyan-400 transition-colors">
               About
             </Link>
-            <Link href="/demo" className="hover:text-cyan-400 transition-colors">
+            <Link href="/demo" className="hover:text-cyan-400 transition-colors text-cyan-300/90">
               Demo Mode
             </Link>
           </div>

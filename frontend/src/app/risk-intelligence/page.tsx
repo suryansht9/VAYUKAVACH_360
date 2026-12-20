@@ -180,10 +180,10 @@ export default function RiskIntelligencePage() {
           </Link>
           <div>
             <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-              48-Hour Weather Risk Intelligence
+              48-Hour Forecast &amp; Upcoming Disaster Risks
             </h1>
             <p className="text-xs text-zinc-300 mt-1">
-              &ldquo;Know what weather risks may be coming in the next 48 hours. Prepare before they affect you.&rdquo;
+              Enter your location to see what the weather is like now, what may happen over the next 12, 24, and 48 hours, and what you should do.
             </p>
           </div>
         </div>
@@ -651,6 +651,67 @@ export default function RiskIntelligencePage() {
               </div>
             )}
           </div>
+
+          {/* Connected Evacuation Assistance (Shown only when relevant risk is detected) */}
+          {report.overallForecastRisk !== "Low" || report.hasOfficialNearbyAlert ? (
+            <div className="rounded-2xl bg-[#0D1322] border border-orange-500/35 p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-orange-300 text-xs font-semibold uppercase tracking-wider">
+                    <ShieldAlert className="w-4 h-4" />
+                    <span>Evacuation Assistance Recommended to Review</span>
+                  </div>
+                  <h3 className="text-base font-bold text-white">
+                    Check Possible Evacuation Routes for {report.location.name}
+                  </h3>
+                  <p className="text-xs text-zinc-300 leading-relaxed">
+                    Because your 48-hour forecast shows <strong>{report.overallForecastRisk}</strong> risk
+                    {report.hasOfficialNearbyAlert ? " and nearby official alerts" : ""}, review nearby shelters and possible road routes below.
+                  </p>
+                </div>
+                <Link
+                  href="/evacuation"
+                  className="px-4 py-2.5 rounded-xl bg-orange-400 hover:bg-orange-300 text-slate-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5 flex-shrink-0 transition"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Open Evacuation Routes</span>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1">
+                  <div className="text-zinc-400">Affected Area</div>
+                  <div className="text-white font-medium">{report.location.displayName || report.location.name}</div>
+                </div>
+                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1">
+                  <div className="text-zinc-400">Evacuation Routes</div>
+                  <div className="text-amber-200 font-medium">Possible Route — Check Open Map</div>
+                </div>
+                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1">
+                  <div className="text-zinc-400">Road Closures</div>
+                  <div className="text-zinc-200 font-medium">Road Condition Unknown</div>
+                </div>
+                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1">
+                  <div className="text-zinc-400">Verified Shelters</div>
+                  <div className="text-zinc-200 font-medium">View Nearby Mapped Shelters</div>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-amber-100/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+                Always follow official local emergency instructions. VayuKavach 360 does not guarantee any road is safe or open.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-[#0D1322] border border-emerald-500/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-emerald-200">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <span>No evacuation-related weather risk is currently detected for {report.location.name}. Always check official local advisories.</span>
+              </div>
+              <Link href="/evacuation" className="text-cyan-400 hover:text-cyan-300 font-medium whitespace-nowrap">
+                View Shelters &amp; Routes →
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </div>

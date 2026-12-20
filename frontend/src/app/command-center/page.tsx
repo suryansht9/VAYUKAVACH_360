@@ -50,10 +50,10 @@ export default function CommandCenterPage() {
   const [severityFilter, setSeverityFilter] = useState<"all" | "RED" | "ORANGE" | "YELLOW" | "BLUE">("all");
   const [searchFilter, setSearchFilter] = useState("");
 
-  const loadDisasters = async () => {
+  const loadDisasters = async (forceRefresh = false) => {
     setLoadingEvents(true);
     try {
-      const res = await fetchGlobalDisasters();
+      const res = await fetchGlobalDisasters(forceRefresh);
       setEvents(res.events);
       setProviders(res.providers);
       setLastUpdated(res.retrievedAt);
@@ -63,7 +63,7 @@ export default function CommandCenterPage() {
   };
 
   useEffect(() => {
-    loadDisasters();
+    loadDisasters(false);
   }, []);
 
   useEffect(() => {
@@ -131,7 +131,7 @@ export default function CommandCenterPage() {
             limitations="Feed availability depends on external public servers. Always verify active emergencies through your local official authorities."
           />
           <button
-            onClick={loadDisasters}
+            onClick={() => loadDisasters(true)}
             disabled={loadingEvents}
             className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white flex items-center gap-2"
           >

@@ -32,13 +32,10 @@ export function Navbar() {
   const links = [
     { href: "/", label: "Home", icon: Globe },
     { href: "/landfall", label: "Landfall", icon: Wind },
-    { href: "/command-center", label: "Command", icon: Shield },
-    { href: "/weather-report", label: "Weather", icon: Compass },
-    { href: "/risk-intelligence", label: "48h Risk", icon: CloudLightning },
-    { href: "/gee-twin", label: "Flood", icon: Activity },
+    { href: "/risk-intelligence", label: "48-Hour Forecast", icon: CloudLightning },
     { href: "/evacuation", label: "Evacuation", icon: Navigation },
+    { href: "/command-center", label: "Command Center", icon: Shield },
     { href: "/disaster-relief-fund", label: "Relief Fund", icon: Wallet },
-    { href: "/public-data", label: "Open Data", icon: Database },
     { href: "/about", label: "About", icon: Info },
   ];
 
@@ -59,7 +56,7 @@ export function Navbar() {
                 </span>
               </div>
               <p className="text-[10px] text-zinc-400 tracking-tight hidden sm:block">
-                Global Weather & Safety
+                Global Disaster Monitoring
               </p>
             </div>
           </Link>
@@ -91,7 +88,7 @@ export function Navbar() {
           <div className="flex items-center space-x-2">
             {location && (
               <Link
-                href="/weather-report"
+                href="/risk-intelligence"
                 className="hidden md:flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-200 hover:border-cyan-400/40 transition max-w-[160px]"
                 title={location.displayName}
               >

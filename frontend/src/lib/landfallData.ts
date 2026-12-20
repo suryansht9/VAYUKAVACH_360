@@ -735,11 +735,11 @@ export const PLATFORM_FEATURE_STATUS: Array<{
     notes: "Earthquakes are detected events only, never future predictions.",
   },
   {
-    module: "Landfall Intelligence (Live Feed)",
+    module: "Landfall Intelligence (Live Feed + Satellite Clouds)",
     status: "Partially Working",
-    whatItDoes: "Identifies active cyclones from live feeds and separates prediction, automated detection, and official confirmation.",
-    dataSource: "GDACS, NASA EONET",
-    notes: "Full forecast cones and automated radar landfall detection require official meteorological agency feeds.",
+    whatItDoes: "Identifies active cyclones from live GDACS/NASA feeds, overlays free infrared satellite cloud & radar frames, and separates forecast, detection, and official confirmation.",
+    dataSource: "GDACS (dedicated TC feed), NASA EONET, RainViewer IR/Radar",
+    notes: "Satellite images show cloud structure and movement. Official forecast cones and radar-confirmed landfall still depend on national weather agencies.",
   },
   {
     module: "Landfall Replay (Sample Scenario)",

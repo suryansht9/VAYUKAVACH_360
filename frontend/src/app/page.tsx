@@ -87,10 +87,10 @@ export default function LandingPage() {
   const [snapshotsLoading, setSnapshotsLoading] = useState(true);
   const [tickerFilter, setTickerFilter] = useState<TickerFilterId>("all");
 
-  const loadDisasters = async () => {
+  const loadDisasters = async (forceRefresh = false) => {
     setEventsLoading(true);
     try {
-      const res = await fetchGlobalDisasters();
+      const res = await fetchGlobalDisasters(forceRefresh);
       setEvents(res.events);
       setEventsUpdatedAt(res.retrievedAt);
     } finally {
@@ -115,7 +115,7 @@ export default function LandingPage() {
 
   const handleSelectLocation = (loc: GlobalLocation) => {
     setLocation(loc);
-    router.push("/weather-report");
+    router.push("/risk-intelligence");
   };
 
   const filteredTickerEvents = useMemo(() => {
@@ -165,20 +165,19 @@ export default function LandingPage() {
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-cyan-300">
               <span className="w-2 h-2 rounded-full bg-cyan-400" />
-              <span>Global Weather Intelligence, Landfall Prediction &amp; Disaster Safety</span>
+              <span>Global Disaster Monitoring &amp; Early Warnings</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.12]">
-              Know the Risk. <span className="text-cyan-400">Predict the Impact.</span> Protect Lives.
+              Know the Risk. <span className="text-cyan-400">Prepare Early.</span> Stay Safe.
             </h1>
 
             <p className="text-sm sm:text-base text-zinc-300 max-w-2xl mx-auto leading-relaxed">
-              VayuKavach 360 helps people everywhere understand{" "}
-              <span className="text-white font-medium">what</span> hazard may happen,{" "}
-              <span className="text-white font-medium">where</span> and{" "}
-              <span className="text-white font-medium">when</span> it could occur,{" "}
-              <span className="text-white font-medium">how serious</span> the risk is, and{" "}
-              <span className="text-white font-medium">what to do</span> to stay safe.
+              VayuKavach 360 answers four simple questions:{" "}
+              <span className="text-white font-medium">What is happening?</span>{" "}
+              <span className="text-white font-medium">Where is it happening?</span>{" "}
+              <span className="text-white font-medium">What could happen next?</span>{" "}
+              and <span className="text-white font-medium">What should people do?</span>
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -234,7 +233,7 @@ export default function LandingPage() {
                     </p>
                   </div>
                   <button
-                    onClick={loadDisasters}
+                    onClick={() => loadDisasters(true)}
                     disabled={eventsLoading}
                     className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-zinc-300 hover:text-white disabled:opacity-50"
                     title="Refresh warnings"
@@ -329,9 +328,9 @@ export default function LandingPage() {
         <div className="rounded-3xl bg-gradient-to-br from-[#0F1B33] via-[#0C1322] to-[#0B101D] border border-cyan-400/25 p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/15 border border-cyan-400/30 text-xs font-semibold text-cyan-300">
-              <span>🌀 Signature Feature</span>
+              <span>🌀 Main Highlight</span>
               <span>•</span>
-              <span>Landfall Intelligence</span>
+              <span>Possible Cyclone Landfall</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               Where &amp; When Could a Cyclone Reach the Coast?
@@ -428,10 +427,10 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-4 text-xs">
             <Link
-              href="/weather-report"
+              href="/risk-intelligence"
               className="font-medium text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1"
             >
-              <span>Weather Intelligence</span>
+              <span>48-Hour Forecast</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link

@@ -53,36 +53,36 @@ export default function AboutPlatformPage() {
         </Link>
       </div>
 
-      {/* Problem & Solution */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {/* Problem, Solution & How It Helps */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="p-6 rounded-2xl bg-[#0D1322] border border-white/[0.08] space-y-3">
           <div className="flex items-center gap-2 text-rose-300 text-xs font-semibold uppercase tracking-wider">
             <AlertTriangle className="w-4 h-4" />
-            <span>The Problem</span>
+            <span>Problem</span>
           </div>
-          <h2 className="text-lg font-bold text-white">
-            Disaster information is scattered and hard to understand.
-          </h2>
-          <p className="text-sm text-zinc-300 leading-relaxed">
-            When severe weather, cyclones, or floods happen, people often have to search across multiple technical websites to figure out what is happening, whether their area is at risk, and what steps to take. Forecasts are filled with jargon and rarely explain uncertainty clearly.
+          <p className="text-sm text-zinc-200 leading-relaxed">
+            People may not receive clear information about upcoming disasters in time.
           </p>
         </div>
 
         <div className="p-6 rounded-2xl bg-[#0D1322] border border-cyan-400/25 space-y-3">
           <div className="flex items-center gap-2 text-cyan-300 text-xs font-semibold uppercase tracking-wider">
             <Shield className="w-4 h-4" />
-            <span>Our Solution</span>
+            <span>Solution</span>
           </div>
-          <h2 className="text-lg font-bold text-white">
-            One simple platform that answers 5 key safety questions.
-          </h2>
-          <ul className="space-y-1.5 text-sm text-zinc-200 list-disc list-inside">
-            <li><strong>What</strong> disaster is happening or likely to happen?</li>
-            <li><strong>Where</strong> could it happen?</li>
-            <li><strong>When</strong> could it happen?</li>
-            <li><strong>How serious</strong> could the impact be?</li>
-            <li><strong>What should people do</strong> to stay safe?</li>
-          </ul>
+          <p className="text-sm text-zinc-200 leading-relaxed">
+            VayuKavach 360 brings weather forecasts, cyclone tracking, disaster warnings, and evacuation assistance together in one platform.
+          </p>
+        </div>
+
+        <div className="p-6 rounded-2xl bg-[#0D1322] border border-emerald-400/25 space-y-3">
+          <div className="flex items-center gap-2 text-emerald-300 text-xs font-semibold uppercase tracking-wider">
+            <CheckCircle2 className="w-4 h-4" />
+            <span>How It Helps</span>
+          </div>
+          <p className="text-sm text-zinc-200 leading-relaxed">
+            It helps people understand possible risks earlier and prepare better using simple, easy-to-read language.
+          </p>
         </div>
       </div>
 

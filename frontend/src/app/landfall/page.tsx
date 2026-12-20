@@ -21,11 +21,17 @@ import {
   HelpCircle,
   Globe2,
   AlertCircle,
+  Cloud,
+  CloudRain,
+  EyeOff,
 } from "lucide-react";
 import {
+  buildExternalSatelliteLink,
   fetchGdacsCycloneGeometry,
   fetchGlobalDisasters,
+  fetchSatelliteImageryFrames,
   GdacsCycloneGeometryResult,
+  SatelliteImageryResult,
 } from "@/lib/globalDataService";
 import { DisasterEvent } from "@/lib/globalTypes";
 import {
@@ -59,9 +65,11 @@ const LandfallMap = dynamic(
 
 function formatSafeDate(dateStr?: string): string {
   if (!dateStr) return NOT_AVAILABLE;
-  const ms = new Date(dateStr).getTime();
-  if (isNaN(ms)) return NOT_AVAILABLE;
-  return new Date(ms).toLocaleString();
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return NOT_AVAILABLE;
+  const local = d.toLocaleString();
+  const utc = d.toISOString().slice(11, 16) + " UTC";
+  return `${local} (${utc})`;
 }
 
 export default function LandfallIntelligencePage() {
@@ -75,11 +83,30 @@ export default function LandfallIntelligencePage() {
   const [loadingGeomId, setLoadingGeomId] = useState<string | null>(null);
   const [showPlainExplain, setShowPlainExplain] = useState(false);
 
-  const loadCyclones = async () => {
+  // Live satellite & radar imagery state (free, no API key)
+  const [satData, setSatData] = useState<SatelliteImageryResult | null>(null);
+  const [satLoading, setSatLoading] = useState(true);
+  const [satLayerMode, setSatLayerMode] = useState<"off" | "infrared" | "radar">("off");
+  const [satFrameIdx, setSatFrameIdx] = useState<number>(-1); // -1 means latest frame
+
+  const loadSatellite = async (forceRefresh = false) => {
+    setSatLoading(true);
+    try {
+      const res = await fetchSatelliteImageryFrames(forceRefresh);
+      setSatData(res);
+      setSatFrameIdx(-1);
+    } catch {
+      setSatData(null);
+    } finally {
+      setSatLoading(false);
+    }
+  };
+
+  const loadCyclones = async (forceRefresh = false) => {
     setLoading(true);
     setFeedError(null);
     try {
-      const res = await fetchGlobalDisasters();
+      const res = await fetchGlobalDisasters(forceRefresh);
       const offlineProviders = res.providers.filter((p) => p.status === "offline");
       if (offlineProviders.length === res.providers.length && res.providers.length > 0) {
         setFeedError(
@@ -114,7 +141,8 @@ export default function LandfallIntelligencePage() {
   };
 
   useEffect(() => {
-    loadCyclones();
+    loadCyclones(false);
+    loadSatellite(false);
   }, []);
 
   const baseSystems: LandfallSystem[] = useMemo(() => {
@@ -155,7 +183,8 @@ export default function LandfallIntelligencePage() {
     fetchGdacsCycloneGeometry(
       currentSystem.gdacsEventId,
       currentSystem.gdacsEpisodeId,
-      currentSystem.gdacsGeometryUrl
+      currentSystem.gdacsGeometryUrl,
+      true
     )
       .then((res) => {
         if (cancelled) return;
@@ -192,6 +221,41 @@ export default function LandfallIntelligencePage() {
     () => buildPlainEnglishStormExplanation(currentSystem),
     [currentSystem]
   );
+
+  // Active satellite / radar overlay frame
+  const activeFrames = useMemo(() => {
+    if (!satData) return [];
+    if (satLayerMode === "infrared") return satData.satelliteFrames;
+    if (satLayerMode === "radar") return satData.radarFrames;
+    return [];
+  }, [satData, satLayerMode]);
+
+  const resolvedFrameIdx =
+    activeFrames.length === 0
+      ? -1
+      : satFrameIdx >= 0 && satFrameIdx < activeFrames.length
+      ? satFrameIdx
+      : activeFrames.length - 1;
+
+  const activeSatFrame =
+    resolvedFrameIdx >= 0 ? activeFrames[resolvedFrameIdx] : null;
+
+  const satelliteOverlayUrl = activeSatFrame ? activeSatFrame.tileUrl : null;
+  const satelliteOverlayLabel = activeSatFrame
+    ? `${activeSatFrame.kind === "infrared" ? "Satellite IR Clouds" : "Rain Radar"} (${new Date(
+        activeSatFrame.timeIso
+      ).toISOString().slice(11, 16)} UTC)`
+    : null;
+
+  const externalSatelliteUrl = buildExternalSatelliteLink(
+    currentSystem.currentLat,
+    currentSystem.currentLon
+  );
+
+  const latestSatFrame =
+    satData && satData.satelliteFrames.length > 0
+      ? satData.satelliteFrames[satData.satelliteFrames.length - 1]
+      : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
@@ -245,13 +309,14 @@ export default function LandfallIntelligencePage() {
             type="button"
             onClick={() => {
               setGeometryMap({});
-              loadCyclones();
+              loadCyclones(true);
+              loadSatellite(true);
             }}
-            disabled={loading}
+            disabled={loading || satLoading}
             className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 inline-flex items-center gap-1.5 disabled:opacity-60"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh Feed</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${loading || satLoading ? "animate-spin" : ""}`} />
+            <span>Refresh Live Data</span>
           </button>
         </div>
       </div>
@@ -418,12 +483,146 @@ export default function LandfallIntelligencePage() {
             system={currentSystem}
             userLocation={userLocation}
             loadingGeometry={loadingGeomId === currentSystem.id}
+            satelliteOverlayUrl={satelliteOverlayUrl}
+            satelliteOverlayLabel={satelliteOverlayLabel}
           />
+
+          {/* Live Satellite Cloud Imagery Panel */}
+          <div className="p-4 rounded-2xl bg-[#0D1322] border border-white/[0.08] space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
+                  <Cloud className="w-4 h-4 text-sky-400" />
+                  <span>Latest Satellite Cloud View</span>
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Satellite images help us observe the storm&apos;s cloud structure and movement.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSatLayerMode("off");
+                    setSatFrameIdx(-1);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border inline-flex items-center gap-1 transition ${
+                    satLayerMode === "off"
+                      ? "bg-white/15 border-white/30 text-white"
+                      : "bg-white/5 border-white/10 text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <EyeOff className="w-3 h-3" /> Off
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSatLayerMode("infrared");
+                    setSatFrameIdx(-1);
+                  }}
+                  disabled={!satData?.satelliteFrames.length}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border inline-flex items-center gap-1 transition disabled:opacity-40 ${
+                    satLayerMode === "infrared"
+                      ? "bg-sky-500/20 border-sky-400/50 text-sky-200"
+                      : "bg-white/5 border-white/10 text-zinc-300 hover:text-white"
+                  }`}
+                >
+                  <Cloud className="w-3 h-3" /> Satellite Clouds
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSatLayerMode("radar");
+                    setSatFrameIdx(-1);
+                  }}
+                  disabled={!satData?.radarFrames.length}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border inline-flex items-center gap-1 transition disabled:opacity-40 ${
+                    satLayerMode === "radar"
+                      ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-200"
+                      : "bg-white/5 border-white/10 text-zinc-300 hover:text-white"
+                  }`}
+                >
+                  <CloudRain className="w-3 h-3" /> Rain Radar
+                </button>
+                <a
+                  href={externalSatelliteUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium border bg-white/5 border-white/10 text-cyan-300 hover:bg-white/10 inline-flex items-center gap-1"
+                >
+                  <span>Open NASA Worldview</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+
+            {satLoading ? (
+              <div className="text-[11px] text-zinc-400">
+                Checking latest free satellite cloud imagery...
+              </div>
+            ) : !satData || !satData.available ? (
+              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-100">
+                Satellite imagery is currently unavailable. Storm position and forecast details remain active.
+              </div>
+            ) : (
+              <div className="space-y-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-300">
+                  <span>
+                    Source: <strong>{satData.provider}</strong>
+                  </span>
+                  <span>
+                    Latest image:{" "}
+                    <strong>
+                      {latestSatFrame ? formatSafeDate(latestSatFrame.timeIso) : "Not available"}
+                    </strong>
+                  </span>
+                </div>
+
+                {satLayerMode !== "off" && activeFrames.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-zinc-400 mr-1">Compare recent images:</span>
+                    {activeFrames.map((frame, idx) => {
+                      const isSelected = idx === resolvedFrameIdx;
+                      const label =
+                        idx === activeFrames.length - 1
+                          ? "Latest"
+                          : idx === 0
+                          ? "Oldest"
+                          : `-${(activeFrames.length - 1 - idx) * 10}m`;
+                      return (
+                        <button
+                          key={frame.timeUnix}
+                          type="button"
+                          onClick={() => setSatFrameIdx(idx)}
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-medium transition ${
+                            isSelected
+                              ? "bg-cyan-400/20 border-cyan-400/50 text-cyan-200"
+                              : "bg-white/5 border-white/10 text-zinc-400 hover:text-white"
+                          }`}
+                          title={formatSafeDate(frame.timeIso)}
+                        >
+                          {label} ({new Date(frame.timeIso).toISOString().slice(11, 16)}Z)
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <p className="text-zinc-500 leading-relaxed">
+                  Satellite cloud images alone cannot predict landfall. Use them together with storm position, movement, weather forecasts, and official advisories.
+                </p>
+              </div>
+            )}
+          </div>
+
           <div className="p-3.5 rounded-xl bg-[#0D1322] border border-white/[0.08] flex flex-col sm:flex-row sm:items-start justify-between gap-2 text-xs text-zinc-300">
             <div className="flex items-start gap-2">
               <Info className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="leading-relaxed">{currentSystem.forecastUncertaintyNote}</p>
+                <p className="text-[11px] text-zinc-400">
+                  Update note: Official cyclone providers typically publish advisories every 3–6 hours. We always show the actual source timestamp.
+                </p>
                 {currentSystem.geometryStatusNote && (
                   <p className="text-[11px] text-zinc-400">{currentSystem.geometryStatusNote}</p>
                 )}
@@ -477,7 +676,7 @@ export default function LandfallIntelligencePage() {
                 </dd>
               </div>
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-zinc-500">Last Observation</dt>
+                <dt className="text-zinc-500">Last updated</dt>
                 <dd className="text-zinc-100 text-right">
                   {formatSafeDate(currentSystem.updatedAt)}
                 </dd>

@@ -9,6 +9,8 @@ interface LandfallMapProps {
   system: LandfallSystem;
   userLocation?: GlobalLocation | null;
   loadingGeometry?: boolean;
+  satelliteOverlayUrl?: string | null;
+  satelliteOverlayLabel?: string | null;
 }
 
 type BaseLayerMode = "dark" | "satellite" | "streets";
@@ -63,10 +65,13 @@ export function LandfallMap({
   system,
   userLocation = null,
   loadingGeometry = false,
+  satelliteOverlayUrl = null,
+  satelliteOverlayLabel = null,
 }: LandfallMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const baseLayerGroupRef = useRef<any>(null);
+  const overlayLayerRef = useRef<any>(null);
   const stormBoundsRef = useRef<Array<[number, number]>>([]);
   const [baseMode, setBaseMode] = useState<BaseLayerMode>("dark");
   const [tileStatus, setTileStatus] = useState<"ok" | "fallback" | "unavailable">("ok");
@@ -130,6 +135,7 @@ export function LandfallMap({
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
+        overlayLayerRef.current = null;
       }
 
       const map = L.map(containerRef.current, {
@@ -375,6 +381,7 @@ export function LandfallMap({
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
+        overlayLayerRef.current = null;
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -394,6 +401,36 @@ export function LandfallMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseMode]);
+
+  // Attach/update live satellite infrared cloud or radar overlay without rebuilding the map
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!mapRef.current) return;
+      const L = (await import("leaflet")).default;
+      if (cancelled || !mapRef.current) return;
+
+      if (overlayLayerRef.current) {
+        mapRef.current.removeLayer(overlayLayerRef.current);
+        overlayLayerRef.current = null;
+      }
+
+      if (satelliteOverlayUrl) {
+        const layer = L.tileLayer(satelliteOverlayUrl, {
+          opacity: 0.62,
+          maxNativeZoom: 7,
+          maxZoom: 18,
+          zIndex: 250,
+          attribution: "Cloud/Radar &copy; RainViewer",
+        });
+        layer.addTo(mapRef.current);
+        overlayLayerRef.current = layer;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [satelliteOverlayUrl, system]);
 
   return (
     <div className="relative w-full h-[460px] sm:h-[540px] lg:h-[580px] rounded-2xl overflow-hidden border border-white/15 bg-[#070A12] shadow-2xl">
@@ -427,6 +464,11 @@ export function LandfallMap({
         {userLocation && (
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" /> Your Location
+          </span>
+        )}
+        {satelliteOverlayUrl && satelliteOverlayLabel && (
+          <span className="flex items-center gap-1.5 text-cyan-200 font-medium">
+            <span className="w-2.5 h-2.5 rounded-full bg-sky-300" /> {satelliteOverlayLabel}
           </span>
         )}
       </div>
